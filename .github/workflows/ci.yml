@@ -64,7 +64,7 @@ jobs:
     if: ${{ !github.event.repository.private || vars.RUN_REMOTE_CI == 'true' }}
     # Pinned to a tag that carries the plugin inputs (UAMS-Web/uams-ci-workflows#21). To take a
     # newer chain, move the pin to the next tag.
-    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.28.2
+    uses: UAMS-Web/uams-ci-workflows/.github/workflows/ci.yml@v0.30.0
     with:
       # The chain runs every job on `ubuntu-latest` only unless a caller names more runners.
       # This repository proves each chain release on three runners, so it asks for each job's
