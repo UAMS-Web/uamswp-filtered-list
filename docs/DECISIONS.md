@@ -223,3 +223,13 @@ Entries run oldest first, so a new entry is appended to the end of the file. Eve
 **Rejected.** List Filter, which the owner weighed first. A migration for saved `uamswp/degrees-programs` blocks and the old option name: nothing live uses them. A fixed choice order for program levels: it only fits programs. Asking for one noun and adding an "s": plurals such as "faculty" or "classes" break.
 
 **Companion.** https://github.com/UAMS-Web/uamswp-filtered-list/issues/29
+
+## 2026-12-16 A missing required setting stops the page from being published (#56)
+
+**Decision.** The editor locks saving while the block has no table, no column with the Name role, no heading, or a link to more without its button text or URL, and a notice lists what is missing. The lock stops publishing, updating a published page and the save shortcut; WordPress's **Save draft** button ignores it, so a draft can be kept. It does not apply while TablePress is inactive, in a block preview, inside a synced pattern, or when the table's columns could not be read.
+
+**Why.** Only **Heading** was called required, and nothing enforced it. Without a table or a Name column, visitors see nothing where the list should be, which is easy to publish by mistake. The UAMSWP Flowchart and UAMSWP Infographic blocks lock the same way.
+
+**Rejected.** Removing the word "Required" and keeping the warnings: the project owner chose the lock, because a missing list is easy to overlook. Blocking **Save draft** too, by overriding WordPress's own button: visitors never see a draft, and an editor can stop halfway.
+
+**Companion.** https://github.com/UAMS-Web/uamswp-filtered-list/issues/56
