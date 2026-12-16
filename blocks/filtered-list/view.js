@@ -18,8 +18,35 @@
 
 	var STATUS_DELAY = 500;
 
+	/* Letters that Unicode does not split into a plain letter and an accent mark. */
+	var PLAIN_LETTERS = {
+		'\u00df': 'ss', // Sharp s.
+		'\u00e6': 'ae',
+		'\u00f0': 'd', // Eth.
+		'\u00f8': 'o', // O with stroke.
+		'\u00fe': 'th', // Thorn.
+		'\u0111': 'd', // D with stroke.
+		'\u0131': 'i', // I without a dot.
+		'\u0142': 'l', // L with stroke.
+		'\u0153': 'oe',
+	};
+
 	function each( list, callback ) {
 		Array.prototype.forEach.call( list, callback );
+	}
+
+	/*
+	 * Text as the search compares it: lower case, without accents, so "jose" finds
+	 * "José". The items' text and the visitor's words both go through here.
+	 */
+	function plainText( text ) {
+		return text
+			.toLowerCase()
+			.normalize( 'NFD' )
+			.replace( /[\u0300-\u036f]/g, '' )
+			.replace( /[\u00df\u00e6\u00f0\u00f8\u00fe\u0111\u0131\u0142\u0153]/g, function ( letter ) {
+				return PLAIN_LETTERS[ letter ];
+			} );
 	}
 
 	/* The choices made in one filter group: the dropdown's value, or the checked boxes. */
@@ -71,6 +98,10 @@
 		var dialogBody = root.querySelector( '[data-fl-dialog-body]' );
 		var opener = null;
 		var statusTimer = null;
+		// Worked out once, not on every key: a list can hold well over a thousand items.
+		var searchTexts = Array.prototype.map.call( cards, function ( card ) {
+			return plainText( card.dataset.search || '' );
+		} );
 		var supportsDialog = dialog && typeof dialog.showModal === 'function';
 
 		root.classList.add( 'is-enhanced' );
@@ -150,7 +181,7 @@
 
 		/* Filtering. */
 		function apply( announce ) {
-			var query = search ? search.value.trim().toLowerCase() : '';
+			var query = search ? plainText( search.value ).trim() : '';
 			var terms = query ? query.split( /\s+/ ) : [];
 			var chosen = [];
 			each( groups, function ( group ) {
@@ -161,8 +192,8 @@
 			} );
 			var shown = 0;
 
-			each( cards, function ( card ) {
-				var text = card.dataset.search || '';
+			each( cards, function ( card, index ) {
+				var text = searchTexts[ index ];
 				var match =
 					terms.every( function ( term ) {
 						return text.indexOf( term ) !== -1;
