@@ -4,7 +4,7 @@ Tags: tablepress, filter, search, block, accessibility
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.5.1
+Stable tag: 0.5.2
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -25,6 +25,9 @@ Requires TablePress.
 3. Activate the plugin on the Plugins screen. On a multisite network, activate it for the network or for a single site.
 
 == Changelog ==
+
+= 0.5.2 =
+* A page cannot be published or updated until the block has a table, a column with the Name role, a heading and, when the link to more is on, its button text and URL. A notice in the editor lists what is missing. Save draft still works. A published page whose block is missing one of these shows to visitors as before, and needs it filled in before its next update.
 
 = 0.5.1 =
 * A column hidden in TablePress stays out of the block: visitors no longer see it or find its text by searching.

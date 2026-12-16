@@ -4,7 +4,7 @@
  * Plugin Name:       UAMSWP Filtered List
  * Plugin URI:        https://github.com/UAMS-Web/uamswp-filtered-list
  * Description:       A block that shows any TablePress table as a searchable, filterable list, in UAMS branding.
- * Version:           0.5.1
+ * Version:           0.5.2
  * Requires at least: 6.8
  * Requires PHP:      8.2
  * Author:            UAMS Web Services
