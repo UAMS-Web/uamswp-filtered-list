@@ -72,6 +72,7 @@ final class Block
             'styles' => $styles,
             'importUrl' => admin_url('admin.php?page=tablepress_import'),
             'roles' => self::role_labels(),
+            'singleRoles' => Column::single_roles(),
             'backgrounds' => self::options(Module::backgrounds()),
             'widths' => self::options(Module::widths()),
         ];
@@ -138,7 +139,7 @@ final class Block
         }
 
         $roles = is_array($attributes['columns'] ?? null) ? $attributes['columns'] : [];
-        $parsed = ItemParser::parse($table['data'], $table['rows'], $roles);
+        $parsed = ItemParser::parse($table['data'], $table['rows'], $roles, $table['columns']);
 
         if ($parsed['missing'] !== []) {
             return self::notice(__('This table has no name column. Choose the column that holds the names under Columns in the block settings.', 'uamswp-filtered-list'));

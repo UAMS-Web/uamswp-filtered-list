@@ -60,7 +60,7 @@ it('lists each table by ID and name, loading neither data nor options', function
     ]);
 });
 
-it('loads a table with its data and row visibility', function (): void {
+it('loads a table with its data and its row and column visibility', function (): void {
     uamswp_fl_tablepress_install([
         '7' => ['name' => 'Programs', 'data' => [['Program Name'], ['Nursing']], 'visibility' => ['rows' => [1, 0], 'columns' => [1]]],
     ]);
@@ -69,21 +69,23 @@ it('loads a table with its data and row visibility', function (): void {
         'name' => 'Programs',
         'data' => [['Program Name'], ['Nursing']],
         'rows' => [1, 0],
+        'columns' => [1],
     ])->and(uamswp_fl_tablepress_calls())->toBe([
         ['table_exists', ['7']],
         ['load', ['7', true, true]],
     ]);
 });
 
-it('fills in a missing name and row visibility', function (array $table): void {
+it('fills in a missing name and visibility', function (array $table): void {
     uamswp_fl_tablepress_install(['7' => $table]);
 
-    expect(TablePressSource::load('7'))->toBe(['name' => '', 'data' => [['Program Name']], 'rows' => []]);
+    expect(TablePressSource::load('7'))->toBe(['name' => '', 'data' => [['Program Name']], 'rows' => [], 'columns' => []]);
 })->with([
     'no name or visibility' => [['data' => [['Program Name']]]],
     'a name that is not text' => [['name' => 5, 'data' => [['Program Name']], 'visibility' => ['rows' => []]]],
     'rows that are not a list' => [['data' => [['Program Name']], 'visibility' => ['rows' => 'all']]],
-    'visibility with no rows' => [['data' => [['Program Name']], 'visibility' => ['columns' => [1]]]],
+    'visibility with no rows or columns' => [['data' => [['Program Name']], 'visibility' => []]],
+    'columns that are not a list' => [['data' => [['Program Name']], 'visibility' => ['columns' => 'all']]],
 ]);
 
 it('loads nothing for an empty ID, without asking TablePress', function (): void {

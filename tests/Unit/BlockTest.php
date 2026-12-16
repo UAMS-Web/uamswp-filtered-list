@@ -344,6 +344,7 @@ it('hands the editor script the tables, styles and import link', function (): vo
         ],
         'importUrl' => 'https://example.test/wp-admin/admin.php?page=tablepress_import',
         'roles' => Block::role_labels(),
+        'singleRoles' => Column::single_roles(),
         'backgrounds' => [
             ['value' => 'bg-white', 'label' => 'White'],
             ['value' => 'bg-gray', 'label' => 'Gray'],
@@ -403,11 +404,11 @@ it('hands the template the items, columns, filters and settings', function (): v
             'id' => 'uamswp-fl-1',
             'items' => ['Nursing (BSN)', 'Pharmacy (PharmD)'],
             'columns' => [
-                ['key' => 'programname', 'label' => 'Program Name', 'index' => 0, 'role' => 'name'],
-                ['key' => 'credential', 'label' => 'Credential', 'index' => 1, 'role' => 'subtitle'],
-                ['key' => 'programlevel', 'label' => 'Program Level', 'index' => 2, 'role' => 'filter'],
-                ['key' => 'college', 'label' => 'College', 'index' => 3, 'role' => 'group'],
-                ['key' => 'online', 'label' => 'Online', 'index' => 4, 'role' => 'option'],
+                ['key' => 'programname', 'label' => 'Program Name', 'index' => 0, 'role' => 'name', 'suggested' => 'name'],
+                ['key' => 'credential', 'label' => 'Credential', 'index' => 1, 'role' => 'subtitle', 'suggested' => 'subtitle'],
+                ['key' => 'programlevel', 'label' => 'Program Level', 'index' => 2, 'role' => 'filter', 'suggested' => 'filter'],
+                ['key' => 'college', 'label' => 'College', 'index' => 3, 'role' => 'group', 'suggested' => 'group'],
+                ['key' => 'online', 'label' => 'Online', 'index' => 4, 'role' => 'option', 'suggested' => 'option'],
             ],
             'groups' => [
                 ['id' => 'group', 'label' => 'College', 'control' => 'select', 'source' => 'group', 'key' => '', 'choices' => ['College of Nursing', 'College of Pharmacy']],
@@ -437,6 +438,14 @@ it('applies the column roles an editor chose', function (): void {
     expect($view['groups'])->toBe([])
         ->and(array_column($view['columns'], 'role', 'key'))->toBe(['programname' => 'name', 'credential' => 'subtitle', 'programlevel' => 'fact', 'college' => 'hidden', 'online' => 'option']);
 });
+
+it('keeps a column hidden in TablePress off the page and out of the search text', function (string $style): void {
+    $html = uamswp_fl_render_html(['tableId' => '11', 'displayStyle' => $style]);
+
+    expect($html)->toContain('Room 4')
+        ->and($html)->not->toContain('501-555-0100')
+        ->and($html)->not->toContain('Home phone');
+})->with(['cards', 'list', 'table']);
 
 it('ignores column roles that are not a list', function (): void {
     uamswp_fl_fixture_styles();
@@ -653,6 +662,11 @@ function uamswp_fl_render_html(array $attributes): string
             'data' => [['Program Name', 'Credential'], ['Pharmacy', 'PharmD'], ['Nursing', 'BSN']],
         ],
         '10' => ['name' => 'One row', 'data' => [['Name'], ['Aspirin']]],
+        '11' => [
+            'name' => 'A hidden column',
+            'data' => [['Name', 'Home phone', 'Office'], ['Jane Doe', '501-555-0100', 'Room 4']],
+            'visibility' => ['rows' => [1, 1], 'columns' => [1, 0, 1]],
+        ],
     ]);
     foreach (['esc_attr', 'esc_url', 'sanitize_title', 'wp_kses_post'] as $function) {
         Functions\when($function)->returnArg();

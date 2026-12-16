@@ -50,12 +50,14 @@ final readonly class Column
      * @param  string  $label  The header as plain text, used as the filter legend and the fact's term.
      * @param  int  $index  The column's position in the table.
      * @param  string  $role  One of roles().
+     * @param  string  $suggested  The role the header and values suggest, before an editor's choice or another column's claim on it.
      */
     public function __construct(
         public string $key,
         public string $label,
         public int $index,
         public string $role,
+        public string $suggested = '',
     ) {}
 
     /**

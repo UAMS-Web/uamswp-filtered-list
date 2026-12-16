@@ -59,12 +59,29 @@ it('lets in only people who can edit posts', function (bool $can): void {
     expect(Rest::can_read())->toBe($can);
 })->with([true, false]);
 
-it('returns each column with its default role', function (): void {
+it('returns each column with its suggested role', function (): void {
     expect(Rest::columns(uamswp_fl_request(['id' => '7'])))->toBe([
         'columns' => [
             ['key' => 'programname', 'label' => 'Program Name', 'role' => 'name'],
             ['key' => 'pace', 'label' => 'Pace', 'role' => 'filter'],
             ['key' => 'online', 'label' => 'Online', 'role' => 'option'],
+        ],
+    ]);
+});
+
+it('returns the role each column suggests, even when two suggest the same one, and leaves out hidden columns', function (): void {
+    uamswp_fl_tablepress_install([
+        '7' => [
+            'name' => 'Providers',
+            'data' => [['Title', 'Phone', 'Name'], ['Professor', '501-555-0100', 'Jane Doe']],
+            'visibility' => ['rows' => [1, 1], 'columns' => [1, 0, 1]],
+        ],
+    ]);
+
+    expect(Rest::columns(uamswp_fl_request(['id' => '7'])))->toBe([
+        'columns' => [
+            ['key' => 'title', 'label' => 'Title', 'role' => 'name'],
+            ['key' => 'name', 'label' => 'Name', 'role' => 'name'],
         ],
     ]);
 });
