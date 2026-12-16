@@ -60,7 +60,7 @@ A column shows on the cards when it should be a filter, becomes a filter when it
 
 A column that should be a filter has no checkboxes or dropdown on the page.
 
-**Cause:** either the column's role is not a filter (see the entry above), or every item in the table has the same value in that column. A filter with only one choice is left out, since it could not narrow the list.
+**Cause:** either the column's role is not a filter (see the entry above), or every item in the table has the same value in that column. Values that differ only in capital letters, such as Online and online, count as the same. A filter with only one choice is left out, since it could not narrow the list.
 
 **Fix:** check the column's role under **Columns**. If the role is **Filter, and show on the card**, the filter appears once the table has two or more different values in that column.
 

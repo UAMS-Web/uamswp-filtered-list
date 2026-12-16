@@ -4,7 +4,7 @@ Tags: tablepress, filter, search, block, accessibility
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 8.2
-Stable tag: 0.5.0
+Stable tag: 0.5.1
 License: GPLv3 or later
 License URI: https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -25,6 +25,15 @@ Requires TablePress.
 3. Activate the plugin on the Plugins screen. On a multisite network, activate it for the network or for a single site.
 
 == Changelog ==
+
+= 0.5.1 =
+* A column hidden in TablePress stays out of the block: visitors no longer see it or find its text by searching.
+* A number with commas, such as $12,500, shows as typed instead of as separate values.
+* The role an editor gives a column under Columns now always takes effect, and the panel shows the role the page uses.
+* Filter choices that differ only in punctuation, such as A, A+ and A-, each show only their own items. Spellings that differ only in capital letters, such as Online and online, are one choice.
+* After the browser's Back button, a filter that is still set filters the list.
+* The search ignores accents and apostrophes: jose finds José, and masters finds Master's.
+* The sortable table's first column is headed with what one item is, such as Program, instead of always Item.
 
 = 0.5.0 =
 * The search and filter panel has its own width setting, Content (630px) or Wide (1020px), centered and never wider than the block's content width. The default is Content, so a block saved earlier now shows a 630px panel above its list; set the panel to Wide to keep the full width.
