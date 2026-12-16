@@ -226,6 +226,25 @@
 			} );
 		}
 
+		/*
+		 * After Back, a browser that rebuilds the page puts the visitor's choices back
+		 * with no input or change event, some of them only just before `pageshow`. So
+		 * filter by whatever is set now and again then. With nothing set, the page is
+		 * already right and the count is left alone.
+		 */
+		function applyRestored() {
+			var restored =
+				( search && search.value.trim() !== '' ) ||
+				Array.prototype.some.call( groups, function ( group ) {
+					return chosenValues( group ).length > 0;
+				} );
+			if ( restored ) {
+				apply( true );
+			}
+		}
+		applyRestored();
+		window.addEventListener( 'pageshow', applyRestored );
+
 		/* Table: each column header's button sorts the rows by that column. */
 		if ( table ) {
 			var body = table.tBodies[ 0 ];

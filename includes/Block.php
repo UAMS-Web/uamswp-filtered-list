@@ -198,7 +198,8 @@ final class Block
     /**
      * The filter groups, in display order: the group dropdown first, then one group per filter
      * column in column order, then the yes/no options as one group where the first
-     * yes/no column stands. A group with fewer than two choices is left out.
+     * yes/no column stands. Spellings that differ only in case are one choice.
+     * A group with fewer than two choices is left out.
      *
      * @param  list<Item>  $items
      * @param  list<Column>  $columns
@@ -219,7 +220,7 @@ final class Block
                     $choices = array_merge($choices, $item->values_for($column->key));
                 }
 
-                $choices = self::sort_choices(array_unique($choices));
+                $choices = self::sort_choices(self::merge_spellings($choices));
                 $groups[] = self::group('f-'.$column->key, $column->label, count($choices) > self::max_checkboxes() ? 'select' : 'checkbox', 'values', $column->key, $choices);
             } elseif ($column->role === Column::OPTION && ! $options_done) {
                 $options_done = true;
@@ -232,7 +233,7 @@ final class Block
                     }
                 }
 
-                $groups[] = self::group('options', $options_label, 'checkbox', 'options', '', $choices);
+                $groups[] = self::group('options', $options_label, 'checkbox', 'options', '', self::merge_spellings($choices));
             }
         }
 
@@ -343,28 +344,34 @@ final class Block
      * The attributes view.js filters an item's element by, escaped for HTML:
      * `data-fl-card`, its search text, and its values in each filter group.
      *
-     * @param  list<array{source: string, key: string, ...}>  $groups
+     * A value is written as the position of its choice in the group, which is the
+     * value parts/header.php gives the choice's checkbox or option. A slug would
+     * not do: "A", "A+" and "A-" all become "a".
+     *
+     * @param  list<array{source: string, key: string, choices: list<string>, ...}>  $groups
      */
     public static function item_attributes(Item $item, array $groups): string
     {
         $attributes = 'data-fl-card data-search="'.esc_attr($item->search_text()).'"';
 
         foreach ($groups as $index => $group) {
-            $attributes .= ' data-fl-g-'.$index.'="'.esc_attr(implode(' ', array_map(sanitize_title(...), self::item_choices($item, $group)))).'"';
+            $chosen = array_map(mb_strtolower(...), self::item_choices($item, $group));
+            $positions = array_keys(array_intersect(array_map(mb_strtolower(...), $group['choices']), $chosen));
+            $attributes .= ' data-fl-g-'.$index.'="'.esc_attr(implode(' ', $positions)).'"';
         }
 
         return $attributes;
     }
 
     /**
-     * The groups the items belong to, once each, in alphabetical order.
+     * The groups the items belong to, once each whatever their case, in alphabetical order.
      *
      * @param  list<Item>  $items
      * @return list<string>
      */
     public static function group_names(array $items): array
     {
-        $names = array_unique(array_filter(array_map(static fn (Item $item): string => $item->group, $items), static fn (string $name): bool => $name !== ''));
+        $names = self::merge_spellings(array_filter(array_map(static fn (Item $item): string => $item->group, $items), static fn (string $name): bool => $name !== ''));
         sort($names, SORT_NATURAL | SORT_FLAG_CASE);
 
         return $names;
@@ -383,6 +390,30 @@ final class Block
             array_keys($choices),
             $choices
         );
+    }
+
+    /**
+     * The distinct values, in the order they first appear. Spellings that differ
+     * only in case are one value, in the spelling used most, or the first of those
+     * used equally.
+     *
+     * @param  array<array-key, string>  $values
+     * @return list<string>
+     */
+    private static function merge_spellings(array $values): array
+    {
+        $spellings = [];
+
+        foreach ($values as $value) {
+            $spellings[mb_strtolower($value)][] = $value;
+        }
+
+        return array_map(static function (array $same): string {
+            $counts = array_count_values($same);
+
+            // array_count_values() turns a numeric spelling into an integer key.
+            return (string) array_search(max($counts), $counts, true);
+        }, array_values($spellings));
     }
 
     /**
