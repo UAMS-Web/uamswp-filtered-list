@@ -243,6 +243,34 @@ it('fills a table cell from the item', function (string $key, string $expected):
     'a column the item has no value in' => ['length', ''],
 ]);
 
+it('makes one choice of spellings that differ only in case, in the spelling used most', function (): void {
+    $items = [
+        uamswp_fl_item('A', ['level' => ['online']], 'college of nursing', ['Evening', 'evening']),
+        uamswp_fl_item('B', ['level' => ['Online', 'Café']], 'College of Nursing', ['Weekend']),
+        uamswp_fl_item('C', ['level' => ['Online', 'CAFÉ']], 'College of Pharmacy'),
+        uamswp_fl_item('D', ['level' => ['2024']]),
+    ];
+    $columns = [
+        new Column('college', 'College', 0, 'group'),
+        new Column('level', 'Level', 1, 'filter'),
+        new Column('weekend', 'Weekend', 2, 'option'),
+        new Column('evening', 'Evening', 3, 'option'),
+        new Column('evening-2', 'evening', 4, 'option'),
+    ];
+
+    expect(array_column(Block::groups($items, $columns, 'Options'), 'choices'))->toBe([
+        ['college of nursing', 'College of Pharmacy'],
+        ['2024', 'Café', 'Online'],
+        ['Weekend', 'Evening'],
+    ]);
+});
+
+it('leaves out a filter whose only choices are one word in two spellings', function (): void {
+    $items = [uamswp_fl_item('A', ['level' => ['online']]), uamswp_fl_item('B', ['level' => ['Online']])];
+
+    expect(Block::groups($items, [new Column('level', 'Level', 0, 'filter')], 'Options'))->toBe([]);
+});
+
 it('summarizes an item for the compact rows', function (): void {
     $item = uamswp_fl_item('A', ['level' => ['Masters'], 'pace' => ['Full-time', 'Part-time']], 'College A', ['Online']);
 
@@ -254,12 +282,16 @@ it('summarizes an item for the compact rows', function (): void {
 
 it('writes the attributes the script filters by, escaped', function (): void {
     Functions\when('esc_attr')->alias(static fn (string $text): string => htmlspecialchars($text, ENT_QUOTES));
-    Functions\when('sanitize_title')->alias(static fn (string $text): string => trim((string) preg_replace('/[^a-z0-9]+/', '-', strtolower($text)), '-'));
     $item = uamswp_fl_item('A "quoted"', ['level' => ['Masters', 'Dual degree']], 'College A', ['Online']);
-    $groups = [['source' => 'group', 'key' => ''], ['source' => 'values', 'key' => 'level'], ['source' => 'options', 'key' => '']];
+    $groups = [
+        ['source' => 'group', 'key' => '', 'choices' => ['College A', 'College B']],
+        ['source' => 'values', 'key' => 'level', 'choices' => ['Certificate', 'Dual Degree', 'Masters']],
+        ['source' => 'options', 'key' => '', 'choices' => ['Hybrid', 'Online']],
+        ['source' => 'values', 'key' => 'pace', 'choices' => ['Full-time', 'Part-time']],
+    ];
 
     expect(Block::item_attributes($item, $groups))
-        ->toBe('data-fl-card data-search="a &quot;quoted&quot; college a masters dual degree online" data-fl-g-0="college-a" data-fl-g-1="masters dual-degree" data-fl-g-2="online"')
+        ->toBe('data-fl-card data-search="a &quot;quoted&quot; college a masters dual degree online" data-fl-g-0="0" data-fl-g-1="1 2" data-fl-g-2="1" data-fl-g-3=""')
         ->and(Block::item_attributes($item, []))->toBe('data-fl-card data-search="a &quot;quoted&quot; college a masters dual degree online"');
 });
 
@@ -662,6 +694,10 @@ function uamswp_fl_render_html(array $attributes): string
             'data' => [['Program Name', 'Credential'], ['Pharmacy', 'PharmD'], ['Nursing', 'BSN']],
         ],
         '10' => ['name' => 'One row', 'data' => [['Name'], ['Aspirin']]],
+        '12' => [
+            'name' => 'Similar choices',
+            'data' => [['Name', 'Blood'], ['Ann', 'A+'], ['Bob', 'A'], ['Cy', 'B'], ['Dee', 'A-'], ['Eve', 'b'], ['Flo', 'B, A+']],
+        ],
         '11' => [
             'name' => 'A hidden column',
             'data' => [['Name', 'Home phone', 'Office'], ['Jane Doe', '501-555-0100', 'Room 4']],
@@ -688,6 +724,23 @@ it('offers Reset filters only when there are filters to reset', function (string
 })->with([
     'group and level filters' => ['7', true],
     'the search box alone' => ['9', false],
+]);
+
+it('gives each choice its own value, and each item the values of its own choices', function (string $role, string $pattern): void {
+    $html = uamswp_fl_render_html(['tableId' => '12', 'columns' => ['blood' => $role]]);
+
+    preg_match_all($pattern, $html, $choices);
+    preg_match_all('/data-fl-g-0="([^"]*)"/', $html, $items);
+
+    $expected = ['A', 'A+', 'A-', 'B'];
+    $expected = $role === 'group' ? [...$expected, 'B, A+'] : $expected;
+
+    expect($choices[2])->toBe($expected)
+        ->and($choices[1])->toBe(array_map(strval(...), array_keys($expected)))
+        ->and($items[1])->toBe($role === 'group' ? ['1', '0', '3', '2', '3', '4'] : ['1', '0', '3', '2', '3', '1 3']);
+})->with([
+    'checkboxes' => ['filter', '/value="(\d+)">\s*<label[^>]*>([^<]*)</'],
+    'a dropdown' => ['group', '/<option value="(\d+)">([^<]*)</'],
 ]);
 
 it('marks the filter form with the panel width the editor chose', function (array $attributes, string $class): void {

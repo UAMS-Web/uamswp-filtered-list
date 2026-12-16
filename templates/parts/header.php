@@ -54,8 +54,8 @@ defined('ABSPATH') || exit;
                         <label for="<?php echo esc_attr($uamswp_fl_gid); ?>"><?php echo esc_html($uamswp_fl_group['label']); ?></label>
                         <select id="<?php echo esc_attr($uamswp_fl_gid); ?>" name="<?php echo esc_attr($uamswp_fl_group['id']); ?>">
                             <option value=""><?php esc_html_e('All', 'uamswp-filtered-list'); ?></option>
-                            <?php foreach ($uamswp_fl_group['choices'] as $uamswp_fl_choice) { ?>
-                                <option value="<?php echo esc_attr(sanitize_title($uamswp_fl_choice)); ?>"><?php echo esc_html($uamswp_fl_choice); ?></option>
+                            <?php foreach ($uamswp_fl_group['choices'] as $uamswp_fl_index => $uamswp_fl_choice) { ?>
+                                <option value="<?php echo esc_attr((string) $uamswp_fl_index); ?>"><?php echo esc_html($uamswp_fl_choice); ?></option>
                             <?php } ?>
                         </select>
                     </div>
@@ -64,7 +64,7 @@ defined('ABSPATH') || exit;
                         <legend><?php echo esc_html($uamswp_fl_group['label']); ?></legend>
                         <?php foreach ($uamswp_fl_group['choices'] as $uamswp_fl_index => $uamswp_fl_choice) { ?>
                             <div class="uamswp-fl__check">
-                                <input type="checkbox" id="<?php echo esc_attr($uamswp_fl_gid.'-'.$uamswp_fl_index); ?>" name="<?php echo esc_attr($uamswp_fl_group['id']); ?>" value="<?php echo esc_attr(sanitize_title($uamswp_fl_choice)); ?>">
+                                <input type="checkbox" id="<?php echo esc_attr($uamswp_fl_gid.'-'.$uamswp_fl_index); ?>" name="<?php echo esc_attr($uamswp_fl_group['id']); ?>" value="<?php echo esc_attr((string) $uamswp_fl_index); ?>">
                                 <label for="<?php echo esc_attr($uamswp_fl_gid.'-'.$uamswp_fl_index); ?>"><?php echo $uamswp_fl_icon($uamswp_fl_choice); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed SVG markup from this file.?><?php echo esc_html($uamswp_fl_choice); ?></label>
                             </div>
                         <?php } ?>

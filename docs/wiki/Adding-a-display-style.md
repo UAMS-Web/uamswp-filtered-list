@@ -13,7 +13,7 @@ Every style uses the shared partials in `templates/parts/`: `setup.php`, `header
 1. Copy the closest template to a new file in `templates/` and change its markup. Keep the `parts/` includes, so the filters, result count and details window stay the same.
 2. Add the style to `Styles::all()` in `includes/Styles.php`, with a label and the template path.
 3. Add its CSS to `blocks/filtered-list/style.css`, scoped to a class the template puts on its wrapper.
-4. If it filters or opens a window, reuse the `data-fl-*` attributes; `view.js` works on any template that uses them. `Block::item_attributes()` writes an item's `data-fl-card`, search text and filter values. An element with `data-fl-section` hides when no item in it matches, and so does the jump link carrying `data-fl-jump` with that section's ID. A table with `data-fl-table` sorts by the `data-fl-sort` buttons in its header.
+4. If it filters or opens a window, reuse the `data-fl-*` attributes; `view.js` works on any template that uses them. `Block::item_attributes()` writes an item's `data-fl-card`, search text and filter values. A filter value is the position of the choice in its group's `choices`, counted from 0, so a template that prints its own filter controls gives each one that position as its value. An element with `data-fl-section` hides when no item in it matches, and so does the jump link carrying `data-fl-jump` with that section's ID. A table with `data-fl-table` sorts by the `data-fl-sort` buttons in its header.
 5. For what a card shows, `Block::facts()` returns each fact's label and values in column order.
 
 ## From a theme or another plugin
