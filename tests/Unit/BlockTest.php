@@ -769,6 +769,17 @@ it('puts the noun in every label, count and message a visitor reads', function (
     'set' => [['itemSingular' => 'medication', 'itemPlural' => 'medications'], 'medication', 'medications'],
 ]);
 
+it('heads the first column of the table with the singular noun, capitalized', function (array $noun, string $header): void {
+    $html = uamswp_fl_render_html(['tableId' => '7', 'displayStyle' => 'table'] + $noun);
+
+    expect($html)->toContain('data-fl-sort="0">'.$header.'<svg')
+        ->and(substr_count($html, '<th scope="row" role="rowheader" data-label="'.$header.'">'))->toBe(2);
+})->with([
+    'the default' => [[], 'Item'],
+    'set' => [['itemSingular' => 'program', 'itemPlural' => 'programs'], 'Program'],
+    'only one of the pair set' => [['itemSingular' => 'program'], 'Item'],
+]);
+
 it('counts one item in the singular', function (): void {
     $html = uamswp_fl_render_html(['tableId' => '10', 'itemSingular' => 'medication', 'itemPlural' => 'medications']);
 
