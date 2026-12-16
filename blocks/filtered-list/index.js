@@ -23,6 +23,7 @@
 	var tables = settings.tables || [];
 	var styles = settings.styles || [ { value: 'cards', label: __( 'Cards with filters', 'uamswp-filtered-list' ) } ];
 	var roles = settings.roles || [];
+	var singleRoles = settings.singleRoles || [];
 	var backgrounds = settings.backgrounds || [ { value: 'bg-auto', label: __( 'Auto', 'uamswp-filtered-list' ) } ];
 	var widths = settings.widths || [ { value: 'wide', label: __( 'Wide (1020px)', 'uamswp-filtered-list' ) } ];
 
@@ -125,9 +126,65 @@
 	}
 
 	/*
+	 * The role each column has on the page, keyed by column key. This follows
+	 * ItemParser::columns(), so a picker never shows a role the page does not use:
+	 * a role only one column may hold goes to the first column an editor gave it,
+	 * else to the first column that suggests it, and any other column is a fact.
+	 */
+	function resolveRoles( columns, chosen ) {
+		var holders = {};
+		var resolved = {};
+
+		function pick( column ) {
+			return roles.some( function ( role ) {
+				return role.value === chosen[ column.key ];
+			} )
+				? chosen[ column.key ]
+				: null;
+		}
+
+		function claim( role, column ) {
+			if ( role && ! holders[ role ] ) {
+				holders[ role ] = column.key;
+			}
+		}
+
+		columns.forEach( function ( column ) {
+			claim( pick( column ), column );
+		} );
+		columns.forEach( function ( column ) {
+			var role = pick( column ) || column.role;
+			claim( role, column );
+			resolved[ column.key ] = singleRoles.indexOf( role ) !== -1 && holders[ role ] !== column.key ? 'fact' : role;
+		} );
+
+		return resolved;
+	}
+
+	/*
+	 * The saved roles after an editor gives a column a role. A role only one column
+	 * may hold moves here from the column an editor gave it before. The choice is
+	 * saved only when the column would not get that role anyway.
+	 */
+	function chooseRole( columns, chosen, key, value ) {
+		var next = {};
+
+		Object.keys( chosen ).forEach( function ( other ) {
+			if ( other !== key && ( chosen[ other ] !== value || singleRoles.indexOf( value ) === -1 ) ) {
+				next[ other ] = chosen[ other ];
+			}
+		} );
+		if ( resolveRoles( columns, next )[ key ] !== value ) {
+			next[ key ] = value;
+		}
+
+		return next;
+	}
+
+	/*
 	 * The Columns panel: every column of the chosen table, read from the plugin's
-	 * REST route, with a role picker for each one. A column keeps its default role
-	 * until it is changed here; only changed roles are saved in the block.
+	 * REST route, with a role picker for each one. A column keeps its suggested
+	 * role until it is changed here; only changed roles are saved in the block.
 	 */
 	function ColumnsPanel( props ) {
 		var attributes = props.attributes;
@@ -142,9 +199,10 @@
 		}
 
 		var chosen = attributes.columns || {};
+		var resolved = resolveRoles( loaded.columns, chosen );
 		var hasOption = false;
 		var fields = loaded.columns.map( function ( column ) {
-			var role = chosen[ column.key ] || column.role;
+			var role = resolved[ column.key ];
 			if ( role === 'option' ) {
 				hasOption = true;
 			}
@@ -154,13 +212,7 @@
 				value: role,
 				options: roles,
 				onChange: function ( value ) {
-					var next = Object.assign( {}, chosen );
-					if ( value === column.role ) {
-						delete next[ column.key ];
-					} else {
-						next[ column.key ] = value;
-					}
-					setAttributes( { columns: next } );
+					setAttributes( { columns: chooseRole( loaded.columns, chosen, column.key, value ) } );
 				},
 				__next40pxDefaultSize: true,
 				__nextHasNoMarginBottom: true,

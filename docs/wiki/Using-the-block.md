@@ -51,7 +51,11 @@ The roles the block picks:
 - A column with only yes and no values (Yes, Y, X, True, 1, No, N, False, 0, or blank) is a yes/no option.
 - Any other column is a filter when its values are short (under 40 characters), hold no digits, number 12 or fewer, and repeat across rows. Otherwise it is shown on the card. So Pace (Full-time, Part-time) is a filter, and Length of the program (2 years, 18 months) is shown on the card.
 
-A cell can hold several values separated by commas or semicolons, such as Online, Hybrid; each one is a separate filter choice. Within one filter group, checking more boxes shows more items; choosing in another group narrows the list. A filter with more than eight choices is a dropdown instead of checkboxes. A filter with only one choice in the table is left out. Choices are listed alphabetically.
+A cell can hold several values separated by commas or semicolons, such as Online, Hybrid; each one is a separate filter choice. The commas inside a number, such as $12,500, do not separate values. Within one filter group, checking more boxes shows more items; choosing in another group narrows the list. A filter with more than eight choices is a dropdown instead of checkboxes. A filter with only one choice in the table is left out. Choices are listed alphabetically.
+
+Only one column can hold each of the Name, Subtitle, Group, Subgroup, Description, Page link and Search keywords roles. Giving one of them to a column takes it from the column that had it, which is then shown on the card unless it suits another role.
+
+A column hidden in TablePress is left out of the block and of this list.
 
 Only roles that were changed are saved with the block. A column added to the table later gets the role the block picks, until it is changed.
 
@@ -62,6 +66,7 @@ The block reads the table every time the page loads, so a change to the table sh
 - **Small changes:** edit the cells in TablePress.
 - **Many changes:** update the spreadsheet, then import it with **Replace existing table** and choose the same table. The table ID stays the same, so the block keeps working.
 - **Take an item down:** hide its row in TablePress.
+- **Take a column down:** hide it in TablePress, or give it the **Do not use** role.
 
 ## What visitors see
 

@@ -92,9 +92,10 @@ final class ItemParser
      * @param  array<int, array<int, mixed>>  $data  The table's cells, row by row, header first.
      * @param  array<int, int|string>  $row_visibility  TablePress' row visibility, 1 shown and 0 hidden, same order as $data.
      * @param  array<array-key, mixed>  $roles  Roles an editor chose, keyed by column key. Unknown keys and roles are ignored.
-     * @return array{items: list<Item>, columns: list<Column>, missing: list<string>} The items in alphabetical order, every column with its role, and the required roles no column holds.
+     * @param  array<int, int|string>  $column_visibility  TablePress' column visibility, 1 shown and 0 hidden, in column order. A hidden column is not read at all.
+     * @return array{items: list<Item>, columns: list<Column>, missing: list<string>} The items in alphabetical order, every visible column with its role, and the required roles no column holds.
      */
-    public static function parse(array $data, array $row_visibility = [], array $roles = []): array
+    public static function parse(array $data, array $row_visibility = [], array $roles = [], array $column_visibility = []): array
     {
         $rows = array_values($data);
 
@@ -106,12 +107,12 @@ final class ItemParser
         $body = [];
 
         foreach (array_slice($rows, 1, null, true) as $index => $row) {
-            if (! isset($visibility[$index]) || (int) $visibility[$index] !== 0) {
+            if (! self::is_hidden($visibility, $index)) {
                 $body[] = array_values($row);
             }
         }
 
-        $columns = self::columns(array_values($rows[0]), $body, $roles);
+        $columns = self::columns(array_values($rows[0]), $body, $roles, array_values($column_visibility));
         $by_role = [];
 
         // Each role in Column::single_roles(), the only roles read through this map, is held by one column at most.
@@ -219,22 +220,27 @@ final class ItemParser
     }
 
     /**
-     * Every column with its key, label and role.
+     * Every visible column with its key, label and role.
      *
      * Keys are unique: a repeated header gets "-2", "-3" after the first. A blank
-     * header gets "column-N". A role only one column may hold goes to the first
-     * column given it, and any later one is shown as a fact.
+     * header gets "column-N". Hidden columns count toward both, so hiding one
+     * never moves a saved role to another column.
+     *
+     * A role only one column may hold goes to the first column an editor gave it,
+     * else to the first column whose header or values suggest it. Any other column
+     * with that role is shown as a fact.
      *
      * @param  list<mixed>  $header
      * @param  list<list<mixed>>  $body
      * @param  array<array-key, mixed>  $roles
+     * @param  list<int|string>  $visibility
      * @return list<Column>
      */
-    private static function columns(array $header, array $body, array $roles): array
+    private static function columns(array $header, array $body, array $roles, array $visibility): array
     {
-        $columns = [];
+        $found = [];
         $seen_keys = [];
-        $taken = [];
+        $holders = [];
 
         foreach ($header as $index => $text) {
             $label = self::plain(self::to_string($text));
@@ -248,21 +254,42 @@ final class ItemParser
             $seen_keys[$base] = ($seen_keys[$base] ?? 0) + 1;
             $key = $seen_keys[$base] === 1 ? $base : $base.'-'.$seen_keys[$base];
 
-            $chosen = $roles[$key] ?? null;
-            $role = is_string($chosen) && in_array($chosen, Column::roles(), true)
-                ? $chosen
-                : self::default_role($key, array_map(static fn (array $row): string => self::plain(self::to_string($row[$index] ?? '')), $body));
-
-            if (in_array($role, Column::single_roles(), true) && in_array($role, $taken, true)) {
-                $role = Column::FACT;
+            if (self::is_hidden($visibility, $index)) {
+                continue;
             }
 
-            $taken[] = $role;
+            $chosen = $roles[$key] ?? null;
+            $chosen = is_string($chosen) && in_array($chosen, Column::roles(), true) ? $chosen : null;
+            $suggested = self::default_role($key, array_map(static fn (array $row): string => self::plain(self::to_string($row[$index] ?? '')), $body));
 
-            $columns[] = new Column($key, $label, $index, $role);
+            // An editor's choice claims its role now, before any suggested role can.
+            if ($chosen !== null) {
+                $holders[$chosen] ??= $index;
+            }
+
+            $found[] = ['key' => $key, 'label' => $label, 'index' => $index, 'role' => $chosen ?? $suggested, 'suggested' => $suggested];
+        }
+
+        $columns = [];
+
+        foreach ($found as $column) {
+            $holders[$column['role']] ??= $column['index'];
+            $demoted = in_array($column['role'], Column::single_roles(), true) && $holders[$column['role']] !== $column['index'];
+
+            $columns[] = new Column($column['key'], $column['label'], $column['index'], $demoted ? Column::FACT : $column['role'], $column['suggested']);
         }
 
         return $columns;
+    }
+
+    /**
+     * Whether TablePress hides the row or column at a position. One it says nothing about is shown.
+     *
+     * @param  list<int|string>  $visibility
+     */
+    private static function is_hidden(array $visibility, int $index): bool
+    {
+        return isset($visibility[$index]) && (int) $visibility[$index] === 0;
     }
 
     /**
@@ -291,11 +318,14 @@ final class ItemParser
      * The cell is already plain(): trimmed, with line breaks folded to spaces, so the
      * separator pattern's own whitespace is all the trimming the items need.
      *
+     * The commas inside a number such as 1,250,000 are part of it. The pattern's first
+     * half matches such a number and skips it, so its commas are never separators.
+     *
      * @return list<string>
      */
     private static function split(string $value): array
     {
-        $parts = preg_split('/\s*[,;]\s*/', $value) ?: [];
+        $parts = preg_split('/(?<!\d)\d{1,3}(?:,\d{3})+(?!\d)(*SKIP)(*FAIL)|\s*[,;]\s*/', $value) ?: [];
 
         return array_values(array_unique(array_filter($parts, static fn (string $part): bool => $part !== '')));
     }

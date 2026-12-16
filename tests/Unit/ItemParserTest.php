@@ -99,7 +99,7 @@ it('reads the current template, with general column names', function (): void {
 it('gives each column its key, header text and position', function (): void {
     $columns = ItemParser::parse([['Program Name', '<strong>Pace</strong>'], ['Nursing', 'Full-time']])['columns'];
 
-    expect($columns)->toEqual([new Column('programname', 'Program Name', 0, 'name'), new Column('pace', 'Pace', 1, 'fact')]);
+    expect($columns)->toEqual([new Column('programname', 'Program Name', 0, 'name', 'name'), new Column('pace', 'Pace', 1, 'fact', 'fact')]);
 });
 
 it('reads a spreadsheet laid out unlike the template, with no settings', function (): void {
@@ -151,6 +151,61 @@ it('shows a second column given a one-column role as a fact', function (string $
     expect(uamswp_fl_roles($result['columns']))->toBe(['programname' => 'name', 'a' => $role, 'b' => 'fact'])
         ->and($result['items'][0]->values)->toBe(['b' => ['second']]);
 })->with(['subtitle', 'group', 'subgroup', 'description', 'url', 'keywords']);
+
+it('gives a one-column role to the column an editor chose, over an earlier column that suggests it', function (): void {
+    $result = ItemParser::parse([['Title', 'Name'], ['Professor', 'Jane Doe']], [], ['name' => 'name']);
+
+    expect(uamswp_fl_roles($result['columns']))->toBe(['title' => 'fact', 'name' => 'name'])
+        ->and($result['columns'][0]->suggested)->toBe('name')
+        ->and($result['items'][0]->name)->toBe('Jane Doe')
+        ->and($result['items'][0]->values)->toBe(['title' => ['Professor']]);
+});
+
+it('keeps a one-column role with an earlier column an editor chose, over a later one that suggests it', function (): void {
+    $result = ItemParser::parse([['Job', 'Name'], ['Professor', 'Jane Doe']], [], ['job' => 'name']);
+
+    expect(uamswp_fl_roles($result['columns']))->toBe(['job' => 'name', 'name' => 'fact']);
+});
+
+it('does not read a column TablePress hides', function (): void {
+    $data = [['Name', 'Internal notes', 'Pace'], ['Nursing', 'private', 'Full-time'], ['Pharmacy', 'secret', 'Full-time']];
+
+    $result = ItemParser::parse($data, [], ['internalnotes' => 'filter'], [1, '0', 1]);
+
+    expect(uamswp_fl_roles($result['columns']))->toBe(['name' => 'name', 'pace' => 'filter'])
+        ->and($result['items'][0]->values)->toBe(['pace' => ['Full-time']])
+        ->and($result['items'][0]->search_text())->toBe('nursing full-time')
+        ->and($result['items'][1]->search_text())->toBe('pharmacy full-time');
+});
+
+it('reads column visibility that is not keyed from zero, and shows a column it says nothing about', function (): void {
+    $result = ItemParser::parse([['Name', 'Notes', 'Pace'], ['Nursing', 'private', 'Evening']], [], [], [4 => 1, 5 => 0]);
+
+    expect(uamswp_fl_roles($result['columns']))->toBe(['name' => 'name', 'pace' => 'fact']);
+});
+
+it('gives a hidden column no role, and counts it in the keys of the others', function (): void {
+    $result = ItemParser::parse([['Name', 'Name', ''], ['Hidden name', 'Shown name', 'x']], [], ['name-2' => 'name'], [0, 1, 1]);
+
+    expect(uamswp_fl_roles($result['columns']))->toBe(['name-2' => 'name', 'column-3' => 'option'])
+        ->and($result['items'][0]->name)->toBe('Shown name');
+});
+
+it('keeps the commas inside a number', function (string $cell, array $values): void {
+    $result = ItemParser::parse([['Name', 'Details'], ['Nursing', $cell]], [], ['details' => 'fact']);
+
+    expect($result['items'][0]->values)->toBe(['details' => $values]);
+})->with([
+    'an amount' => ['$12,500', ['$12,500']],
+    'millions' => ['1,000,000', ['1,000,000']],
+    'cents' => ['$1,250.75 a year', ['$1,250.75 a year']],
+    'two amounts' => ['$1,200, $12,500;$900', ['$1,200', '$12,500', '$900']],
+    'years' => ['2024,2025', ['2024', '2025']],
+    'small numbers' => ['1,2,30', ['1', '2', '30']],
+    'a year before a room' => ['2024,100', ['2024', '100']],
+    'too many digits after the comma' => ['1,0000', ['1', '0000']],
+    'numbers with spaces' => ['100, 200', ['100', '200']],
+]);
 
 it('lets any number of columns be filters, facts, options or hidden', function (string $role): void {
     $result = ItemParser::parse([['Program Name', 'A', 'B'], ['Nursing', 'yes', 'yes']], [], ['a' => $role, 'b' => $role]);
@@ -400,4 +455,4 @@ it('reads a numeric cell as text', function (): void {
 });
 
 // Boozman: Fay W. Boozman College of Public Health. The rest: normalized headers.
-// cspell:ignore Boozman programpageurl pageurl subcategory programname programlevel oncampus searchkeywords degreelevel subjectarea lengthoftheprogram nosuchcolumn
+// cspell:ignore internalnotes Boozman programpageurl pageurl subcategory programname programlevel oncampus searchkeywords degreelevel subjectarea lengthoftheprogram nosuchcolumn

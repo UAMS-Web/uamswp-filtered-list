@@ -54,9 +54,9 @@ final class TablePressSource
     }
 
     /**
-     * One table's cells and row visibility, or null when it cannot be loaded.
+     * One table's cells and its row and column visibility, or null when it cannot be loaded.
      *
-     * @return array{name: string, data: array<int, array<int, mixed>>, rows: array<int, int|string>}|null
+     * @return array{name: string, data: array<int, array<int, mixed>>, rows: array<int, int|string>, columns: array<int, int|string>}|null
      */
     public static function load(string $table_id): ?array
     {
@@ -71,11 +71,13 @@ final class TablePressSource
         }
 
         $rows = $table['visibility']['rows'] ?? [];
+        $columns = $table['visibility']['columns'] ?? [];
 
         return [
             'name' => is_string($table['name'] ?? null) ? $table['name'] : '',
             'data' => $table['data'],
             'rows' => is_array($rows) ? $rows : [],
+            'columns' => is_array($columns) ? $columns : [],
         ];
     }
 }
