@@ -70,7 +70,7 @@ The block reads the table every time the page loads, so a change to the table sh
 
 ## What visitors see
 
-- A search box, which ignores capital letters and accents (jose finds José), a dropdown for the group column, a group of checkboxes (or a dropdown) for each filter column, and a Reset filters button. Filters that would have only one choice are left out, and with no filters at all the Reset filters button is left out too; the message for no matches then offers Clear search.
+- A search box, which ignores capital letters, accents and apostrophes (jose finds José, and masters finds Master's), a dropdown for the group column, a group of checkboxes (or a dropdown) for each filter column, and a Reset filters button. Filters that would have only one choice are left out, and with no filters at all the Reset filters button is left out too; the message for no matches then offers Clear search.
 - A count of the items shown, in the block's own words ("Showing 4 of 37 medications"), which screen readers announce as it changes.
 - The items in alphabetical order, in the chosen style. In the cards and compact list, selecting an item opens a window with its details and a button to its page; in the table, the item's name links to its page, and each column header sorts the table.
 

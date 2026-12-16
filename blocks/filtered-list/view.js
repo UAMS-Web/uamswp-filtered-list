@@ -36,14 +36,16 @@
 	}
 
 	/*
-	 * Text as the search compares it: lower case, without accents, so "jose" finds
-	 * "José". The items' text and the visitor's words both go through here.
+	 * Text as the search compares it: lower case, without accents or apostrophes, so
+	 * "jose" finds "José", and "O'Brien" is found with a straight apostrophe, a curly
+	 * one or none. The items' text and the visitor's words both go through here.
 	 */
 	function plainText( text ) {
 		return text
 			.toLowerCase()
 			.normalize( 'NFD' )
 			.replace( /[\u0300-\u036f]/g, '' )
+			.replace( /['`\u00b4\u02bb\u02bc\u2018\u2019\u201b\u2032]/g, '' )
 			.replace( /[\u00df\u00e6\u00f0\u00f8\u00fe\u0111\u0131\u0142\u0153]/g, function ( letter ) {
 				return PLAIN_LETTERS[ letter ];
 			} );
