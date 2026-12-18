@@ -68,3 +68,13 @@ it('keeps an image description and skips absent group cells', function (): void 
         ->and($item->group)->toBe('')
         ->and($item->subgroup)->toBe('');
 });
+
+it('keeps a second automatic match for each repeatable role on the card', function (): void {
+    $rows = [
+        ['Name', 'Subtitle', 'Credential', 'Description', 'Summary', 'Page URL', 'Link', 'Search Keywords', 'Tags'],
+        ['Tool', 'A', 'B', 'C', 'D', '/first', '/second', 'E', 'F'],
+    ];
+
+    expect(array_column(ItemParser::parse($rows)['columns'], 'role'))
+        ->toBe(['name', 'subtitle', 'fact', 'description', 'fact', 'url', 'fact', 'keywords', 'fact']);
+});
