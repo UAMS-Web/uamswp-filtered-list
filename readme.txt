@@ -12,7 +12,7 @@ A block that shows any TablePress table as a searchable, filterable list, in UAM
 
 == Description ==
 
-Adds a Filtered List block. Editors import a spreadsheet into TablePress (the Filtered List Excel template, or their own), add the block, and choose the table, a display style and what one row is called: program, medication, provider. The block settings set what each column does. Visitors can search the list and filter it by group, level, format or any other column; each item opens a details window with its description and a link to its page.
+Adds a Filtered List block. Editors import a spreadsheet into TablePress (the Filtered List Excel template, or their own), add the block, and choose the table, a display style and what one row is called: program, medication, provider. Editors can select columns in bulk, reorder fields and choose which fields appear on cards, in details or as filters. Visitors can search and filter the list. Cards and compact lists open a details window with descriptions and links.
 
 The block is built to meet WCAG 2.1 AA, and works without JavaScript.
 

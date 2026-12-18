@@ -1,6 +1,6 @@
 # UAMSWP Filtered List
 
-A WordPress block that shows any TablePress table as a searchable, filterable list, in UAMS branding: degree programs, $4 medications, providers, events. Editors fill in an Excel template (or use their own spreadsheet), import it into TablePress, add the **Filtered List** block to a page, and choose the table, a display style and what one row is called. Every column shows, and the block settings set which columns are filters. Visitors search and filter the list in the block's own words ("Search medications", "Showing 4 of 37 medications"), and each card opens a details window with a description and a link to the item's page.
+A WordPress block that shows any TablePress table as a searchable, filterable list, in UAMS branding: degree programs, $4 medications, providers, events. Editors fill in an Excel template (or use their own spreadsheet), import it into TablePress, add the **Filtered List** block to a page, and choose the table, a display style and what one row is called. Editors can assign several columns at once, reorder fields, choose which ones appear on cards or in details, and set filters. Visitors search and filter the list in the block's own words ("Search medications", "Showing 4 of 37 medications"), and each card opens a details window with descriptions and page links.
 
 The plugin is built from [UAMS-Web/wordpress-plugin-template](https://github.com/UAMS-Web/wordpress-plugin-template) and targets WCAG 2.1 AA. Long-form documentation is in the wiki, published from [`docs/wiki/`](docs/wiki/Home.md).
 
@@ -24,7 +24,7 @@ The plugin is built from [UAMS-Web/wordpress-plugin-template](https://github.com
 | `includes/ItemParser.php` | Turns a table's cells into `Item` objects by header name. Pure PHP, fully unit tested. |
 | `includes/TablePressSource.php` | Reads tables through `TablePress::$model_table`. |
 | `includes/Styles.php` | The display styles, extendable through the `uamswp_filtered_list_styles` filter. |
-| `templates/cards.php` | The one display style so far: cards with filters and a details window. |
+| `templates/cards.php` | Cards with filters and a details window. The compact list shares the window. |
 | `blocks/filtered-list/` | `block.json`, the editor script, the front-end script and the styles. Plain JavaScript with no build step, because sites deploy a branch. |
 | `tests/Unit/` | Pest and Brain Monkey: no WordPress, no database. |
 
@@ -36,6 +36,7 @@ The block is dynamic: the page saves only the block's settings, and the markup i
 composer install
 composer setup:integration            # the integration suite's own Composer setup
 composer test:unit                    # Pest
+node --test tests/*.test.cjs          # column choices and details window
 composer test:integration             # PHPUnit 9.6 against WordPress and a database
 composer stan                         # PHPStan
 composer test:pint                    # formatting (composer fix:pint to apply)

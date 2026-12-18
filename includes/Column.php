@@ -27,6 +27,12 @@ final readonly class Column
     /** A filter group built from the column's values, which the card also shows. */
     public const FILTER = 'filter';
 
+    /** Filter choices without a visible field. */
+    public const FILTER_ONLY = 'filter-only';
+
+    /** A labeled detail that also provides filter choices. */
+    public const DETAIL_FILTER = 'detail-filter';
+
     /** A fact the card shows, with no filter. */
     public const FACT = 'fact';
 
@@ -69,7 +75,7 @@ final readonly class Column
      */
     public static function roles(): array
     {
-        return [self::NAME, self::SUBTITLE, self::GROUP, self::SUBGROUP, self::FILTER, self::FACT, self::OPTION, self::DESCRIPTION, self::URL, self::KEYWORDS, self::HIDDEN];
+        return [self::NAME, self::SUBTITLE, self::GROUP, self::SUBGROUP, self::FILTER, self::FILTER_ONLY, self::DETAIL_FILTER, self::FACT, self::OPTION, self::DESCRIPTION, self::URL, self::KEYWORDS, self::HIDDEN];
     }
 
     /**
@@ -79,6 +85,17 @@ final readonly class Column
      */
     public static function single_roles(): array
     {
-        return [self::NAME, self::SUBTITLE, self::GROUP, self::SUBGROUP, self::DESCRIPTION, self::URL, self::KEYWORDS];
+        return [self::NAME, self::GROUP, self::SUBGROUP];
+    }
+
+    /**
+     * Offer only one automatic match for roles that used to be exclusive.
+     * Editors can explicitly assign several without changing older blocks.
+     *
+     * @return list<string>
+     */
+    public static function repeatable_roles(): array
+    {
+        return [self::SUBTITLE, self::DESCRIPTION, self::URL, self::KEYWORDS];
     }
 }

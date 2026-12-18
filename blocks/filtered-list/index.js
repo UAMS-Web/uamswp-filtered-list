@@ -24,6 +24,7 @@
 	var styles = settings.styles || [ { value: 'cards', label: __( 'Cards with filters', 'uamswp-filtered-list' ) } ];
 	var roles = settings.roles || [];
 	var singleRoles = settings.singleRoles || [];
+	var repeatableRoles = settings.repeatableRoles || [];
 	var backgrounds = settings.backgrounds || [ { value: 'bg-auto', label: __( 'Auto', 'uamswp-filtered-list' ) } ];
 	var widths = settings.widths || [ { value: 'wide', label: __( 'Wide (1020px)', 'uamswp-filtered-list' ) } ];
 
@@ -154,9 +155,11 @@
 			claim( pick( column ), column );
 		} );
 		columns.forEach( function ( column ) {
-			var role = pick( column ) || column.role;
+			var explicit = pick( column );
+			var role = explicit || column.role;
 			claim( role, column );
-			resolved[ column.key ] = singleRoles.indexOf( role ) !== -1 && holders[ role ] !== column.key ? 'fact' : role;
+			var exclusive = singleRoles.includes( role ) || ( ! explicit && repeatableRoles.includes( role ) );
+			resolved[ column.key ] = exclusive && holders[ role ] !== column.key ? 'fact' : role;
 		} );
 
 		return resolved;
@@ -270,9 +273,8 @@
 	}
 
 	/*
-	 * The Columns panel: every column of the chosen table, read from the plugin's
-	 * REST route, with a role picker for each one. A column keeps its suggested
-	 * role until it is changed here; only changed roles are saved in the block.
+	 * The Columns panel reads the chosen table from the plugin's REST route.
+	 * Remount the controls on a table change to clear the selection and search.
 	 */
 	function ColumnsPanel( props ) {
 		var attributes = props.attributes;
@@ -286,39 +288,205 @@
 			return el( components.Notice, { status: 'error', isDismissible: false }, loaded.error );
 		}
 
-		var chosen = attributes.columns || {};
-		var resolved = resolveRoles( loaded.columns, chosen );
-		var hasOption = false;
-		var fields = loaded.columns.map( function ( column ) {
-			var role = resolved[ column.key ];
-			if ( role === 'option' ) {
-				hasOption = true;
-			}
-			return el( components.SelectControl, {
-				key: column.key,
-				label: column.label,
-				value: role,
-				options: roles,
-				onChange: function ( value ) {
-					setAttributes( { columns: chooseRole( loaded.columns, chosen, column.key, value ) } );
-				},
-				__next40pxDefaultSize: true,
-				__nextHasNoMarginBottom: true,
-			} );
+		return el( ColumnControls, {
+			key: attributes.tableId, columns: loaded.columns,
+			attributes: attributes, setAttributes: setAttributes,
 		} );
+	}
+
+	// Keep source order for automatic roles, display order for presentation.
+	function orderedColumns( columns, order ) {
+		var remaining = new Map( columns.map( function ( column ) {
+			return [ column.key, column ];
+		} ) );
+		var result = [];
+		( order || [] ).forEach( function ( key ) {
+			if ( remaining.has( key ) ) {
+				result.push( remaining.get( key ) );
+				remaining.delete( key );
+			}
+		} );
+		return result.concat( Array.from( remaining.values() ) );
+	}
+
+	// One block update lets Undo restore the entire selection.
+	function assignColumns( columns, chosen, keys, value ) {
+		var unique = singleRoles.includes( value );
+		var next = unique ? chooseRole( columns, chosen, keys[ 0 ], value ) : Object.assign( {}, chosen );
+		var before = resolveRoles( columns, chosen );
+		if ( ! unique ) {
+			keys.forEach( function ( key ) {
+				next[ key ] = value;
+			} );
+		}
+
+		// Keep automatic matches alongside newly assigned repeatable roles.
+		// Also keep a second suggested match on the card if the first moved.
+		var after = resolveRoles( columns, next );
+		columns.forEach( function ( column ) {
+			var key = column.key;
+			if ( repeatableRoles.includes( column.role ) && ! keys.includes( key ) && before[ key ] !== after[ key ] ) {
+				next[ key ] = before[ key ];
+			}
+		} );
+		return next;
+	}
+
+	// Only card facts and descriptions have an optional filter.
+	function fieldRole( placement, filtered ) {
+		if ( filtered && placement === 'fact' ) {
+			return 'filter';
+		}
+		if ( filtered && placement === 'description' ) {
+			return 'detail-filter';
+		}
+		return placement;
+	}
+
+	function ColumnControls( props ) {
+		var columns = props.columns;
+		var attributes = props.attributes;
+		var chosen = attributes.columns || {};
+		var resolved = resolveRoles( columns, chosen );
+		var ordered = orderedColumns( columns, attributes.columnOrder );
+		var positions = new Map( ordered.map( function ( column, index ) {
+			return [ column.key, index ];
+		} ) );
+		// The saved roles combine placement and filtering for older blocks.
+		var placements = roles.filter( function ( role ) {
+			return role.value !== 'filter' && role.value !== 'detail-filter';
+		} ).map( function ( role ) {
+			return role.value === 'fact' ? { value: 'fact', label: __( 'Show on card', 'uamswp-filtered-list' ) } : role;
+		} );
+		var selection = useState( [] );
+		var selected = selection[ 0 ];
+		var search = useState( '' );
+		var query = search[ 0 ].trim().toLowerCase();
+		var bulk = useState( 'description' );
+		var visible = ordered.filter( function ( column ) {
+			return column.label.toLowerCase().includes( query );
+		} );
+		var hasOption = columns.some( function ( column ) {
+			return resolved[ column.key ] === 'option';
+		} );
+
+		function assign( keys, value ) {
+			props.setAttributes( { columns: assignColumns( columns, chosen, keys, value ) } );
+		}
+
+		function move( column, position ) {
+			var keys = ordered.map( function ( field ) { return field.key; } );
+			keys.splice( keys.indexOf( column.key ), 1 );
+			keys.splice( position, 0, column.key );
+			props.setAttributes( { columnOrder: keys } );
+		}
+
+		function field( column ) {
+			var key = column.key;
+			var checked = selected.includes( key );
+			var index = positions.get( key );
+			var role = resolved[ key ];
+			var filtered = role === 'filter' || role === 'detail-filter';
+			var placement = role === 'filter' ? 'fact' : role === 'detail-filter' ? 'description' : role;
+			return el( 'div', { key: key, className: 'uamswp-fl-editor-field' },
+				el( 'div', { className: 'uamswp-fl-editor-line' },
+					el( 'label', null,
+						el( 'input', {
+							type: 'checkbox', checked: checked,
+							onChange: function () {
+								selection[ 1 ]( checked ? selected.filter( function ( k ) { return k !== key; } ) : selected.concat( key ) );
+							},
+						} ),
+						column.label
+					),
+					el( 'button', {
+						type: 'button', className: 'button button-small', disabled: index === 0,
+						/* translators: %s: spreadsheet column heading. */
+						'aria-label': wp.i18n.sprintf( __( 'Move %s up', 'uamswp-filtered-list' ), column.label ),
+						onClick: function () { move( column, index - 1 ); },
+					}, __( 'Up', 'uamswp-filtered-list' ) ),
+					el( 'button', {
+						type: 'button', className: 'button button-small', disabled: index === ordered.length - 1,
+						/* translators: %s: spreadsheet column heading. */
+						'aria-label': wp.i18n.sprintf( __( 'Move %s down', 'uamswp-filtered-list' ), column.label ),
+						onClick: function () { move( column, index + 1 ); },
+					}, __( 'Down', 'uamswp-filtered-list' ) )
+				),
+				el( components.SelectControl, {
+					/* translators: %s: spreadsheet column heading. */
+					label: wp.i18n.sprintf( __( 'Role for %s', 'uamswp-filtered-list' ), column.label ),
+					hideLabelFromVision: true,
+					value: placement,
+					options: placements,
+					onChange: function ( value ) { assign( [ key ], fieldRole( value, filtered ) ); },
+					__next40pxDefaultSize: true,
+					__nextHasNoMarginBottom: true,
+				} ),
+				placement === 'fact' || placement === 'description' ? el( 'label', { className: 'uamswp-fl-editor-filter' },
+					el( 'input', {
+						type: 'checkbox', checked: filtered,
+						/* translators: %s: spreadsheet column heading. */
+						'aria-label': wp.i18n.sprintf( __( 'Also filter by this column (%s)', 'uamswp-filtered-list' ), column.label ),
+						onChange: function () { assign( [ key ], fieldRole( placement, ! filtered ) ); },
+					} ),
+					__( 'Also filter by this column', 'uamswp-filtered-list' )
+				) : null
+			);
+		}
 
 		return el(
 			Fragment,
 			null,
-			el( 'p', null, __( 'Choose what each column of the table does. One column needs the Name role. Filters build their choices from the values in the column.', 'uamswp-filtered-list' ) ),
-			el( 'div', { className: 'uamswp-fl-editor-columns' }, fields ),
+			el( 'p', null, __( 'Choose one Name. Assign Description to each field in the details window. Move fields to change their order within each area.', 'uamswp-filtered-list' ) ),
+			attributes.displayStyle === 'table' ? el( 'p', null, __( 'The sortable table has no details window. Use cards or a compact list to show descriptions.', 'uamswp-filtered-list' ) ) : null,
+			el( components.TextControl, {
+				label: __( 'Find columns', 'uamswp-filtered-list' ),
+				type: 'search', value: search[ 0 ],
+				onChange: function ( value ) {
+					search[ 1 ]( value );
+					selection[ 1 ]( [] );
+				},
+				__next40pxDefaultSize: true,
+				__nextHasNoMarginBottom: true,
+			} ),
+			el( 'div', { className: 'uamswp-fl-editor-actions' },
+				el( components.Button, {
+					variant: 'link', disabled: ! visible.length,
+					onClick: function () { selection[ 1 ]( visible.map( function ( c ) { return c.key; } ) ); },
+				}, __( 'Select all shown', 'uamswp-filtered-list' ) ),
+				selected.length ? el( components.Button, {
+					variant: 'link', onClick: function () { selection[ 1 ]( [] ); },
+				}, __( 'Clear selection', 'uamswp-filtered-list' ) ) : null,
+				attributes.columnOrder && attributes.columnOrder.length ? el( components.Button, {
+					variant: 'link', onClick: function () { props.setAttributes( { columnOrder: [] } ); },
+				}, __( 'Restore sheet order', 'uamswp-filtered-list' ) ) : null
+			),
+			selected.length ? el( 'div', { className: 'uamswp-fl-editor-bulk' },
+				el( components.SelectControl, {
+					/* translators: %d: number of selected columns. */
+					label: wp.i18n.sprintf( __( 'Selected columns (%d)', 'uamswp-filtered-list' ), selected.length ),
+					value: bulk[ 0 ], onChange: bulk[ 1 ],
+					options: roles.filter( function ( role ) { return ! singleRoles.includes( role.value ); } ),
+					__next40pxDefaultSize: true,
+					__nextHasNoMarginBottom: true,
+				} ),
+				el( components.Button, {
+					variant: 'primary',
+					onClick: function () {
+						assign( selected, bulk[ 0 ] );
+						selection[ 1 ]( [] );
+					},
+				}, __( 'Apply to selected', 'uamswp-filtered-list' ) )
+			) : null,
+			visible.length ? el( 'div', { className: 'uamswp-fl-editor-columns' }, visible.map( field ) ) :
+				el( 'p', { role: 'status' }, __( 'No matching columns.', 'uamswp-filtered-list' ) ),
 			hasOption
 				? el( components.TextControl, {
 						label: __( 'Yes/no options group name', 'uamswp-filtered-list' ),
 						help: __( 'The filter heading and card label for the yes/no columns. Leave blank for "Options".', 'uamswp-filtered-list' ),
 						value: attributes.optionsLabel,
 						onChange: function ( value ) {
-							setAttributes( { optionsLabel: value } );
+							props.setAttributes( { optionsLabel: value } );
 						},
 						__next40pxDefaultSize: true,
 						__nextHasNoMarginBottom: true,
@@ -609,6 +777,8 @@
 				null,
 				el( ServerSideRender, {
 					block: 'uamswp/filtered-list',
+					// Wide tables can exceed a web server's URL length limit.
+					httpMethod: 'POST',
 					attributes: attributes,
 				} )
 			)
