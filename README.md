@@ -36,7 +36,7 @@ The block is dynamic: the page saves only the block's settings, and the markup i
 composer install
 composer setup:integration            # the integration suite's own Composer setup
 composer test:unit                    # Pest
-node --test tests/editor.test.cjs     # editor column choices
+node --test tests/*.test.cjs          # column choices and details window
 composer test:integration             # PHPUnit 9.6 against WordPress and a database
 composer stan                         # PHPStan
 composer test:pint                    # formatting (composer fix:pint to apply)
