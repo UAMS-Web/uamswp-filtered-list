@@ -47,6 +47,11 @@
 			"type": "object",
 			"default": {}
 		},
+		"columnOrder": {
+			"type": "array",
+			"items": { "type": "string" },
+			"default": []
+		},
 		"optionsLabel": {
 			"type": "string",
 			"default": ""

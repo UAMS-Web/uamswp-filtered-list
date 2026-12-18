@@ -1,7 +1,7 @@
 <?php
 
 /**
- * An item's description and page link, which the details window shows.
+ * An item's descriptions and page links, which the details window shows.
  *
  * Included by a style template inside Block::render_template()'s closure, so
  * it reads the template's variables and sets more of its own.
@@ -19,20 +19,29 @@ defined('ABSPATH') || exit;
 
 /**
  * @var Item $uamswp_fl_item
+ * @var bool $uamswp_fl_label_details
+ * @var bool $uamswp_fl_label_links
  * @var string $uamswp_fl_button_solid
  */
 ?>
-                <?php if ($uamswp_fl_item->description !== '' || $uamswp_fl_item->url !== '') { ?>
+                <?php if ($uamswp_fl_item->details !== [] || $uamswp_fl_item->links !== []) { ?>
                     <div class="uamswp-fl__details" data-fl-details>
-                        <?php if ($uamswp_fl_item->description !== '') { ?>
+                        <?php if ($uamswp_fl_label_details && $uamswp_fl_item->details !== []) { ?>
+                            <dl class="uamswp-fl__fields">
+                                <?php foreach ($uamswp_fl_item->details as $uamswp_fl_detail) { ?>
+                                    <dt><?php echo esc_html($uamswp_fl_detail['label']); ?></dt>
+                                    <dd class="uamswp-fl__description"><?php echo wp_kses_post(wpautop($uamswp_fl_detail['value'])); ?></dd>
+                                <?php } ?>
+                            </dl>
+                        <?php } elseif ($uamswp_fl_item->description !== '') { ?>
                             <div class="uamswp-fl__description"><?php echo wp_kses_post(wpautop($uamswp_fl_item->description)); ?></div>
                         <?php } ?>
-                        <?php if ($uamswp_fl_item->url !== '') { ?>
+                        <?php foreach ($uamswp_fl_item->links as $uamswp_fl_link) { ?>
                             <p class="uamswp-fl__cta-wrap">
-                                <a class="uamswp-fl__cta<?php echo esc_attr($uamswp_fl_button_solid); ?>" href="<?php echo esc_url($uamswp_fl_item->url); ?>">
+                                <a class="uamswp-fl__cta<?php echo esc_attr($uamswp_fl_button_solid); ?>" href="<?php echo esc_url($uamswp_fl_link['url']); ?>">
                                     <?php
                                     /* translators: %s: the item's name with its subtitle, such as Nursing (BSN). */
-                                    echo esc_html(sprintf(__('Visit the page for %s', 'uamswp-filtered-list'), $uamswp_fl_item->display_name()));
+                                    echo esc_html($uamswp_fl_label_links ? $uamswp_fl_link['label'] : sprintf(__('Visit the page for %s', 'uamswp-filtered-list'), $uamswp_fl_item->display_name()));
                             ?>
                                 </a>
                             </p>

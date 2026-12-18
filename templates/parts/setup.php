@@ -18,6 +18,10 @@ defined('ABSPATH') || exit;
 // phpcs:disable WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound
 
 $uamswp_fl_id = $view['id'];
+// Labels depend on the configured columns, even when one row has blanks.
+$uamswp_fl_roles = array_column($view['columns'], 'role');
+$uamswp_fl_label_details = count(array_intersect($uamswp_fl_roles, [Column::DESCRIPTION, Column::DETAIL_FILTER])) > 1;
+$uamswp_fl_label_links = count(array_keys($uamswp_fl_roles, Column::URL, true)) > 1;
 $uamswp_fl_total = count($view['items']);
 $uamswp_fl_heading_tag = 'h'.$view['heading_level'];
 // With the UAMS 2020 theme, buttons take its Bootstrap classes; elsewhere the plugin's own styles apply.

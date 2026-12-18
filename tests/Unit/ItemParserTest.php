@@ -150,7 +150,7 @@ it('shows a second column given a one-column role as a fact', function (string $
 
     expect(uamswp_fl_roles($result['columns']))->toBe(['programname' => 'name', 'a' => $role, 'b' => 'fact'])
         ->and($result['items'][0]->values)->toBe(['b' => ['second']]);
-})->with(['subtitle', 'group', 'subgroup', 'description', 'url', 'keywords']);
+})->with(['group', 'subgroup']);
 
 it('gives a one-column role to the column an editor chose, over an earlier column that suggests it', function (): void {
     $result = ItemParser::parse([['Title', 'Name'], ['Professor', 'Jane Doe']], [], ['name' => 'name']);
@@ -211,7 +211,7 @@ it('lets any number of columns be filters, facts, options or hidden', function (
     $result = ItemParser::parse([['Program Name', 'A', 'B'], ['Nursing', 'yes', 'yes']], [], ['a' => $role, 'b' => $role]);
 
     expect(uamswp_fl_roles($result['columns']))->toBe(['programname' => 'name', 'a' => $role, 'b' => $role]);
-})->with(['filter', 'fact', 'option', 'hidden']);
+})->with(['filter', 'filter-only', 'detail-filter', 'fact', 'option', 'hidden', 'subtitle', 'description', 'url', 'keywords']);
 
 it('names blank headers by position and numbers repeated ones', function (): void {
     $columns = ItemParser::parse([['Program Name', '', 'Pace', 'pace', ' PACE ', '<br>'], ['Nursing', 'a', 'b', 'c', 'd', 'e']])['columns'];

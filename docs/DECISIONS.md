@@ -233,3 +233,11 @@ Entries run oldest first, so a new entry is appended to the end of the file. Eve
 **Rejected.** Removing the word "Required" and keeping the warnings: the project owner chose the lock, because a missing list is easy to overlook. Blocking **Save draft** too, by overriding WordPress's own button: visitors never see a draft, and an editor can stop halfway.
 
 **Companion.** https://github.com/UAMS-Web/uamswp-filtered-list/issues/56
+
+## 2026-12-18 Multiple spreadsheet columns can share a display area
+
+**Decision.** Name, Group and Subgroup remain unique. Editors can assign several subtitles, descriptions, links or keyword columns. Automatic suggestions still choose one of each so existing blocks keep their layout. Explicit assignments can repeat. A separate order of column keys changes presentation within each area after role resolution, leaving cell positions alone. Card fields and descriptions have an optional filter. Filter only adds no displayed field.
+
+**Why.** Wide tables need short cards and labeled details without combining spreadsheet cells. A single description or link keeps its original appearance. Labels for multiple fields depend on the assigned columns, so a blank cell does not change the label of its neighbor.
+
+**Rejected.** Automatically repeating every suggested role would move existing fields off cards. Sorting source cells would break the link between a field and its value.

@@ -302,6 +302,8 @@ it('names each column role for the editor', function (): void {
         ['value' => 'group', 'label' => 'Group (dropdown filter)'],
         ['value' => 'subgroup', 'label' => 'Subgroup, after the group'],
         ['value' => 'filter', 'label' => 'Filter, and show on the card'],
+        ['value' => 'filter-only', 'label' => 'Filter only'],
+        ['value' => 'detail-filter', 'label' => 'Filter and show in details'],
         ['value' => 'fact', 'label' => 'Show on the card only'],
         ['value' => 'option', 'label' => 'Yes/no option in the shared group'],
         ['value' => 'description', 'label' => 'Description'],
@@ -377,6 +379,7 @@ it('hands the editor script the tables, styles and import link', function (): vo
         'importUrl' => 'https://example.test/wp-admin/admin.php?page=tablepress_import',
         'roles' => Block::role_labels(),
         'singleRoles' => Column::single_roles(),
+        'repeatableRoles' => Column::repeatable_roles(),
         'backgrounds' => [
             ['value' => 'bg-white', 'label' => 'White'],
             ['value' => 'bg-gray', 'label' => 'Gray'],
@@ -791,4 +794,11 @@ it('gives every card the same accent, with no class per group', function (): voi
 
     expect(substr_count($html, 'class="uamswp-fl__card"'))->toBe(2)
         ->and($html)->not->toContain('accent');
+});
+
+it('uses saved column order in the view without changing the source positions', function (): void {
+    uamswp_fl_fixture_styles();
+    $view = uamswp_fl_render_view(['tableId' => '7', 'columnOrder' => ['online', 'programlevel']])['view'];
+    $columns = $view['columns'];
+    expect(is_array($columns) ? array_column($columns, 'index') : [])->toBe([4, 2, 0, 1, 3]);
 });

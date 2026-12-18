@@ -73,6 +73,7 @@ final class Block
             'importUrl' => admin_url('admin.php?page=tablepress_import'),
             'roles' => self::role_labels(),
             'singleRoles' => Column::single_roles(),
+            'repeatableRoles' => Column::repeatable_roles(),
             'backgrounds' => self::options(Module::backgrounds()),
             'widths' => self::options(Module::widths()),
         ];
@@ -99,6 +100,8 @@ final class Block
             Column::GROUP => __('Group (dropdown filter)', 'uamswp-filtered-list'),
             Column::SUBGROUP => __('Subgroup, after the group', 'uamswp-filtered-list'),
             Column::FILTER => __('Filter, and show on the card', 'uamswp-filtered-list'),
+            Column::FILTER_ONLY => __('Filter only', 'uamswp-filtered-list'),
+            Column::DETAIL_FILTER => __('Filter and show in details', 'uamswp-filtered-list'),
             Column::FACT => __('Show on the card only', 'uamswp-filtered-list'),
             Column::OPTION => __('Yes/no option in the shared group', 'uamswp-filtered-list'),
             Column::DESCRIPTION => __('Description', 'uamswp-filtered-list'),
@@ -139,7 +142,8 @@ final class Block
         }
 
         $roles = is_array($attributes['columns'] ?? null) ? $attributes['columns'] : [];
-        $parsed = ItemParser::parse($table['data'], $table['rows'], $roles, $table['columns']);
+        $order = is_array($attributes['columnOrder'] ?? null) ? $attributes['columnOrder'] : [];
+        $parsed = ItemParser::parse($table['data'], $table['rows'], $roles, $table['columns'], $order);
 
         if ($parsed['missing'] !== []) {
             return self::notice(__('This table has no name column. Choose the column that holds the names under Columns in the block settings.', 'uamswp-filtered-list'));
@@ -213,11 +217,11 @@ final class Block
         foreach ($columns as $column) {
             if ($column->role === Column::GROUP) {
                 array_unshift($groups, self::group('group', $column->label, 'select', 'group', '', self::group_names($items)));
-            } elseif ($column->role === Column::FILTER) {
+            } elseif (in_array($column->role, [Column::FILTER, Column::FILTER_ONLY, Column::DETAIL_FILTER], true)) {
                 $choices = [];
 
                 foreach ($items as $item) {
-                    $choices = array_merge($choices, $item->values_for($column->key));
+                    array_push($choices, ...$item->values_for($column->key));
                 }
 
                 $choices = self::sort_choices(self::merge_spellings($choices));

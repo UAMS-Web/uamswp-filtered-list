@@ -31,7 +31,22 @@ A block added before these settings keeps its heading level until it is edited. 
 
 ## Columns
 
-Every column in the table has a role. The block picks one for each column when the table is chosen, and **Columns** in the block settings lists every column with its role so an editor can change it.
+Open **Columns** in the block settings. Each visible column starts with a suggested role. Choose **Name** for the title, even if the spreadsheet calls that field Tool.
+
+For a wide spreadsheet, use **Find columns** to narrow the list. Check several headings or choose **Select all shown**, pick a role under **Selected columns**, and choose **Apply to selected**. Changing the search clears the selection. Include the Name column only when it should change roles too.
+
+**Up** and **Down** move a field within the display order. **Restore sheet order** removes the custom order without changing roles. The title stays first, followed by the group and subgroup, card fields, descriptions and links. Each area uses the chosen order. Moving fields leaves the spreadsheet and other blocks alone.
+
+For **Show on card** and **Description**, use **Also filter by this column** to control filtering separately. Bulk choices set both options at once. **Filter only** offers a choice without displaying a field. Filter values can be searched. Descriptions without a filter are outside the search text.
+
+### Example for a tool directory
+
+1. Set Tool to **Name** and Vendor / Company to **Subgroup**. This puts the vendor under the title and preserves punctuation.
+2. Set Category and Status to **Show on card** and check **Also filter by this column** for each.
+3. Select Risk Category, Intended Use, Conditions / Owner, Validation Evidence / Notes and Monitoring / Post-Deploy. Apply **Description** to all five.
+4. Preview the page and select a title. The details window repeats the card information and adds the five labeled fields. Empty fields are skipped. No combined column or second spreadsheet is needed.
+
+### Available roles
 
 | Role | What it does |
 | --- | --- |
@@ -39,11 +54,11 @@ Every column in the table has a role. The block picks one for each column when t
 | Subtitle, after the name | Shown in parentheses after the name: Nursing (BSN), Aspirin (81 mg). |
 | Group (dropdown filter) | Shown under the name and offered as a dropdown filter: a college, a drug class, a clinic. |
 | Subgroup, after the group | Shown after the group: a department. |
-| Filter, and show on the card | A filter group built from the column's values, and a fact on the card. |
-| Show on the card only | A fact on the card, with no filter. |
+| Show on card | A labeled value, with an optional filter. |
+| Filter only | A filter with no field on the card, in the details or in the table. |
 | Yes/no option in the shared group | Each yes/no column is one choice in a shared filter group. **Yes/no options group name** names the group (Options if blank). |
-| Description | The text in the details window. |
-| Page link | The button in the details window. |
+| Description | A field in the details window, with an optional filter. Multiple fields use their column headings as labels. |
+| Page link | A button in the details window. Multiple links use their column headings as labels. |
 | Search keywords, not shown | Words the search box finds; never shown. |
 | Do not use | The column is ignored. |
 
@@ -55,11 +70,13 @@ The roles the block picks:
 
 A cell can hold several values separated by commas or semicolons, such as Online, Hybrid; each one is a separate filter choice. The commas inside a number, such as $12,500, do not separate values. Within one filter group, checking more boxes shows more items; choosing in another group narrows the list. A filter with more than eight choices is a dropdown instead of checkboxes. A filter with only one choice in the table is left out. Choices are listed alphabetically. Spellings that differ only in capital letters, such as Online and online, are one choice, shown in the spelling used most.
 
-Only one column can hold each of the Name, Subtitle, Group, Subgroup, Description, Page link and Search keywords roles. Giving one of them to a column takes it from the column that had it, which is then shown on the card unless it suits another role.
+Only **Name**, **Group** and **Subgroup** are limited to one column each. Subtitles appear together in parentheses. Search keywords from several columns are combined. For two headers that suggest the same subtitle, description, page link or keywords role, the block still picks one automatically. Assign the role to the other column to use both.
+
+Cards and compact lists have a details window. The sortable table omits descriptions. With one page link the name links to the page. With several, labeled links appear under the name. Use **Do not use** or hide a column in TablePress for data that should stay off the page. A detail, filter or search term is still available to visitors.
 
 A column hidden in TablePress is left out of the block and of this list.
 
-Only roles that were changed are saved with the block. A column added to the table later gets the role the block picks, until it is changed.
+Saved choices follow the column headers. A new column gets a suggested role and appears at the end of a custom order. Review the choices after adding or renaming a column. Use distinct headings to keep fields easy to identify.
 
 ## Update the list
 
