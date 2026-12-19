@@ -14,6 +14,8 @@ final readonly class Item
 {
     /**
      * @param  array<string, list<string>>  $values  The item's values in each filter and fact column, keyed by column key. A column with no value for this item is absent.
+     * @param  list<array{label: string, value: string}>  $details  Nonempty descriptions in display order.
+     * @param  list<array{label: string, url: string}>  $links  Valid page links in display order.
      * @param  list<string>  $options  The labels of the yes/no columns this item has a yes in, in column order.
      */
     public function __construct(
@@ -26,6 +28,8 @@ final readonly class Item
         public string $description = '',
         public string $url = '',
         public string $keywords = '',
+        public array $details = [],
+        public array $links = [],
     ) {}
 
     /**

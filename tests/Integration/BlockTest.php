@@ -95,4 +95,46 @@ final class BlockTest extends IntegrationTestCase
         $this->assertSame(['acf/cta', 'acf/link-list', Block::NAME], $on_marketing);
         $this->assertTrue($on_plain);
     }
+
+    /**
+     * Render the real templates and WordPress escaping with controlled cells.
+     */
+    public function test_multiple_details_and_links_in_all_styles(): void
+    {
+        require_once __DIR__.'/../Unit/Doubles/tablepress-helpers.php';
+
+        uamswp_fl_tablepress_install(['7' => ['data' => [
+            ['Name', 'Notes &amp;', 'More', 'Hidden', 'First', 'Second', 'Invalid', 'Blank'],
+            ['Example', '<em>Alpha</em><script>bad()</script>', 'Beta', 'Private', '/first', '/second', 'javascript:bad()', '  '],
+        ]]]);
+
+        try {
+            foreach (['cards', 'list', 'table'] as $style) {
+                $attributes = [
+                    'tableId' => '7',
+                    'displayStyle' => $style,
+                    'columns' => [
+                        'notes' => 'description', 'more' => 'description', 'hidden' => 'hidden',
+                        'first' => 'url', 'second' => 'url', 'invalid' => 'url', 'blank' => 'description',
+                    ],
+                    'columnOrder' => ['more', 'second'],
+                ];
+                $html = render_block(['blockName' => Block::NAME, 'attrs' => $attributes, 'innerBlocks' => [], 'innerHTML' => '', 'innerContent' => []]);
+                $this->assertStringContainsString('Example', $html);
+                $this->assertMatchesRegularExpression('~href="/second".*?Second.*?href="/first".*?First~s', $html);
+                $this->assertStringNotContainsString('javascript:', $html);
+                $this->assertStringNotContainsString('Private', $html);
+                $this->assertStringNotContainsString('<script>', $html);
+                $this->assertStringNotContainsString('Blank', $html);
+
+                if ($style === 'table') {
+                    $this->assertStringNotContainsString('Alpha', $html);
+                } else {
+                    $this->assertMatchesRegularExpression('~data-fl-details.*?<dt>More</dt>.*?Beta.*?<dt>Notes &amp;</dt>.*?<em>Alpha</em>~s', $html);
+                }
+            }
+        } finally {
+            uamswp_fl_tablepress_remove();
+        }
+    }
 }

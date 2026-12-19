@@ -143,6 +143,10 @@
 				}
 			} );
 			dialog.addEventListener( 'close', function () {
+				// The queued close event may arrive after another title opened.
+				if ( dialog.open ) {
+					return;
+				}
 				document.documentElement.classList.remove( 'uamswp-fl-locked' );
 				dialogBody.innerHTML = '';
 				if ( opener && document.contains( opener ) ) {

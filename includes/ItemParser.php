@@ -93,10 +93,16 @@ final class ItemParser
      * @param  array<int, int|string>  $row_visibility  TablePress' row visibility, 1 shown and 0 hidden, same order as $data.
      * @param  array<array-key, mixed>  $roles  Roles an editor chose, keyed by column key. Unknown keys and roles are ignored.
      * @param  array<int, int|string>  $column_visibility  TablePress' column visibility, 1 shown and 0 hidden, in column order. A hidden column is not read at all.
+     * @param  array<array-key, mixed>  $order  Column keys in display order.
      * @return array{items: list<Item>, columns: list<Column>, missing: list<string>} The items in alphabetical order, every visible column with its role, and the required roles no column holds.
      */
-    public static function parse(array $data, array $row_visibility = [], array $roles = [], array $column_visibility = []): array
-    {
+    public static function parse(
+        array $data,
+        array $row_visibility = [],
+        array $roles = [],
+        array $column_visibility = [],
+        array $order = [],
+    ): array {
         $rows = array_values($data);
 
         if ($rows === []) {
@@ -113,6 +119,8 @@ final class ItemParser
         }
 
         $columns = self::columns(array_values($rows[0]), $body, $roles, array_values($column_visibility));
+        // Resolve competing roles in source order before applying display order.
+        $columns = self::ordered($columns, $order);
         $by_role = [];
 
         // Each role in Column::single_roles(), the only roles read through this map, is held by one column at most.
@@ -136,33 +144,84 @@ final class ItemParser
 
             $values = [];
             $options = [];
+            $subtitles = [];
+            $keywords = [];
+            $details = [];
+            $links = [];
 
             foreach ($columns as $column) {
-                $text = self::plain(self::to_string($row[$column->index] ?? ''));
+                $raw = self::to_string($row[$column->index] ?? '');
+                $text = self::plain($raw);
+                $role = $column->role;
 
-                if ($column->role === Column::OPTION && self::is_yes($text)) {
-                    $options[] = $column->label;
-                } elseif (in_array($column->role, [Column::FILTER, Column::FACT], true) && $text !== '') {
+                // A hyperlink can have an address even when its text is empty.
+                if ($role === Column::URL) {
+                    $url = self::url($raw);
+                    if ($url !== '') {
+                        $links[] = ['label' => $column->label, 'url' => $url];
+                    }
+                }
+
+                // Keep existing rich descriptions, including images without text.
+                if (in_array($role, [Column::DESCRIPTION, Column::DETAIL_FILTER], true) && trim($raw) !== '') {
+                    $details[] = ['label' => $column->label, 'value' => trim($raw)];
+                }
+
+                if ($text === '') {
+                    continue;
+                }
+
+                // Filter choices use the same list syntax wherever a field appears.
+                if (in_array($role, [Column::FILTER, Column::FILTER_ONLY, Column::DETAIL_FILTER, Column::FACT], true)) {
                     $values[$column->key] = self::split($text);
+                } elseif ($role === Column::OPTION && self::is_yes($text)) {
+                    $options[] = $column->label;
+                } elseif ($role === Column::SUBTITLE) {
+                    $subtitles[] = $text;
+                } elseif ($role === Column::KEYWORDS) {
+                    $keywords[] = $text;
                 }
             }
 
             $items[] = new Item(
                 name: $name,
-                subtitle: self::plain($cell(Column::SUBTITLE)),
+                subtitle: implode(', ', $subtitles),
                 group: self::plain($cell(Column::GROUP)),
                 subgroup: self::plain($cell(Column::SUBGROUP)),
                 values: $values,
                 options: $options,
-                description: trim($cell(Column::DESCRIPTION)),
-                url: self::url($cell(Column::URL)),
-                keywords: self::plain($cell(Column::KEYWORDS)),
+                // Keep the original scalar properties available to custom styles.
+                description: $details[0]['value'] ?? '',
+                url: $links[0]['url'] ?? '',
+                keywords: implode(' ', $keywords),
+                details: $details,
+                links: $links,
             );
         }
 
         usort($items, static fn (Item $a, Item $b): int => strnatcasecmp($a->display_name(), $b->display_name()));
 
         return ['items' => $items, 'columns' => $columns, 'missing' => []];
+    }
+
+    /**
+     * Ignore unknown or duplicate keys. Append new columns in sheet order.
+     *
+     * @param  list<Column>  $columns
+     * @param  array<array-key, mixed>  $order
+     * @return list<Column>
+     */
+    private static function ordered(array $columns, array $order): array
+    {
+        $by_key = array_column($columns, null, 'key');
+        $ordered = [];
+        foreach ($order as $key) {
+            if (is_string($key) && isset($by_key[$key])) {
+                $ordered[$key] = $by_key[$key];
+            }
+        }
+
+        return array_values($ordered + $by_key);
     }
 
     /**
@@ -267,14 +326,17 @@ final class ItemParser
                 $holders[$chosen] ??= $index;
             }
 
-            $found[] = ['key' => $key, 'label' => $label, 'index' => $index, 'role' => $chosen ?? $suggested, 'suggested' => $suggested];
+            $found[] = ['key' => $key, 'label' => $label, 'index' => $index, 'role' => $chosen ?? $suggested, 'suggested' => $suggested, 'explicit' => $chosen !== null];
         }
 
         $columns = [];
 
         foreach ($found as $column) {
             $holders[$column['role']] ??= $column['index'];
-            $demoted = in_array($column['role'], Column::single_roles(), true) && $holders[$column['role']] !== $column['index'];
+            // A second automatic match stays on the card as in older blocks.
+            $exclusive = in_array($column['role'], Column::single_roles(), true)
+                || (! $column['explicit'] && in_array($column['role'], Column::repeatable_roles(), true));
+            $demoted = $exclusive && $holders[$column['role']] !== $column['index'];
 
             $columns[] = new Column($column['key'], $column['label'], $column['index'], $demoted ? Column::FACT : $column['role'], $column['suggested']);
         }

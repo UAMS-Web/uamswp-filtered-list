@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-16T18:36:19+00:00\n"
+"POT-Creation-Date: 2026-12-18T17:03:36+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: uamswp-filtered-list\n"
@@ -39,74 +39,82 @@ msgstr ""
 msgid "https://communications.uams.edu/web/"
 msgstr ""
 
-#: includes/Block.php:97
+#: includes/Block.php:98
 msgid "Name"
 msgstr ""
 
-#: includes/Block.php:98
+#: includes/Block.php:99
 msgid "Subtitle, after the name"
 msgstr ""
 
-#: includes/Block.php:99
+#: includes/Block.php:100
 msgid "Group (dropdown filter)"
 msgstr ""
 
-#: includes/Block.php:100
+#: includes/Block.php:101
 msgid "Subgroup, after the group"
 msgstr ""
 
-#: includes/Block.php:101
+#: includes/Block.php:102
 msgid "Filter, and show on the card"
 msgstr ""
 
-#: includes/Block.php:102
-msgid "Show on the card only"
-msgstr ""
-
 #: includes/Block.php:103
-msgid "Yes/no option in the shared group"
+msgid "Filter only"
 msgstr ""
 
 #: includes/Block.php:104
-#: blocks/filtered-list/index.js:405
-msgid "Description"
+msgid "Filter and show in details"
 msgstr ""
 
 #: includes/Block.php:105
-msgid "Page link"
+msgid "Show on the card only"
 msgstr ""
 
 #: includes/Block.php:106
-msgid "Search keywords, not shown"
+msgid "Yes/no option in the shared group"
 msgstr ""
 
 #: includes/Block.php:107
+#: blocks/filtered-list/index.js:573
+msgid "Description"
+msgstr ""
+
+#: includes/Block.php:108
+msgid "Page link"
+msgstr ""
+
+#: includes/Block.php:109
+msgid "Search keywords, not shown"
+msgstr ""
+
+#: includes/Block.php:110
 msgid "Do not use"
 msgstr ""
 
-#: includes/Block.php:127
+#: includes/Block.php:130
 msgid "The Filtered List block needs the TablePress plugin to be active."
 msgstr ""
 
-#: includes/Block.php:131
+#: includes/Block.php:134
 msgid "Choose a TablePress table in the Filtered List block settings."
 msgstr ""
 
 #. translators: %s: TablePress table ID.
-#: includes/Block.php:138
+#: includes/Block.php:141
 #, php-format
 msgid "TablePress table %s could not be loaded. It may have been deleted."
 msgstr ""
 
-#: includes/Block.php:145
+#: includes/Block.php:149
 msgid "This table has no name column. Choose the column that holds the names under Columns in the block settings."
 msgstr ""
 
-#: includes/Block.php:151
+#: includes/Block.php:155
 msgid "The chosen display style's template is missing."
 msgstr ""
 
-#: includes/Block.php:156
+#: includes/Block.php:160
 msgid "Options"
 msgstr ""
 
@@ -119,12 +127,12 @@ msgid "Gray"
 msgstr ""
 
 #: includes/Module.php:56
-#: blocks/filtered-list/index.js:27
+#: blocks/filtered-list/index.js:28
 msgid "Auto"
 msgstr ""
 
 #: includes/Module.php:80
-#: blocks/filtered-list/index.js:28
+#: blocks/filtered-list/index.js:29
 msgid "Wide (1020px)"
 msgstr ""
 
@@ -162,7 +170,7 @@ msgid "(no name)"
 msgstr ""
 
 #. translators: %s: the item's name with its subtitle, such as Nursing (BSN).
-#: templates/parts/details.php:35
+#: templates/parts/details.php:44
 #, php-format
 msgid "Visit the page for %s"
 msgstr ""
@@ -211,18 +219,18 @@ msgid "All"
 msgstr ""
 
 #. translators: 1: number of items shown, 2: total number of items, 3: the block's plural noun, such as programs. Keep %1$d and %2$d as written.
-#: templates/parts/setup.php:50
+#: templates/parts/setup.php:54
 #, php-format
 msgid "Showing %1$d of %2$d %3$s"
 msgstr ""
 
 #. translators: 1: total number of items, 2: the block's plural noun, such as programs. Keep %1$d as written.
-#: templates/parts/setup.php:52
+#: templates/parts/setup.php:56
 #, php-format
 msgid "Showing all %1$d %2$s"
 msgstr ""
 
-#: templates/parts/setup.php:53
+#: templates/parts/setup.php:57
 msgid "details"
 msgstr ""
 
@@ -230,248 +238,322 @@ msgstr ""
 msgid "UAMSWP Filtered List requires PHP 8.2 or newer and has not loaded."
 msgstr ""
 
-#: blocks/filtered-list/index.js:44
+#: blocks/filtered-list/index.js:45
 msgid "Choose a table"
 msgstr ""
 
 #. translators: 1: table name, 2: table ID.
-#: blocks/filtered-list/index.js:49
+#: blocks/filtered-list/index.js:50
 #, js-format
 msgid "%1$s (ID %2$s)"
 msgstr ""
 
-#: blocks/filtered-list/index.js:63
+#: blocks/filtered-list/index.js:64
 msgid "TablePress table"
 msgstr ""
 
-#: blocks/filtered-list/index.js:64
+#: blocks/filtered-list/index.js:65
 msgid "Required. Any TablePress table with a header row. Set what each column does under Columns."
 msgstr ""
 
-#: blocks/filtered-list/index.js:75
+#: blocks/filtered-list/index.js:76
 msgid "Display style"
 msgstr ""
 
-#: blocks/filtered-list/index.js:78
+#: blocks/filtered-list/index.js:79
 msgid "In a narrow content column the table shows as stacked rows. Set the block to Wide or Full width for a side-by-side table."
 msgstr ""
 
-#: blocks/filtered-list/index.js:115
+#: blocks/filtered-list/index.js:116
 msgid "The columns could not be loaded."
 msgstr ""
 
-#: blocks/filtered-list/index.js:202
+#: blocks/filtered-list/index.js:205
 msgid "a TablePress table"
 msgstr ""
 
-#: blocks/filtered-list/index.js:209
+#: blocks/filtered-list/index.js:212
 msgid "a column with the Name role"
 msgstr ""
 
-#: blocks/filtered-list/index.js:213
+#: blocks/filtered-list/index.js:216
 msgid "a heading"
 msgstr ""
 
-#: blocks/filtered-list/index.js:216
+#: blocks/filtered-list/index.js:219
 msgid "the button text of the link to more"
 msgstr ""
 
-#: blocks/filtered-list/index.js:219
+#: blocks/filtered-list/index.js:222
 msgid "the button URL of the link to more"
 msgstr ""
 
 #. translators: %s: what is missing, such as "a TablePress table, a heading".
-#: blocks/filtered-list/index.js:235
+#: blocks/filtered-list/index.js:238
 #, js-format
 msgid "The Filtered List block needs: %s. The page cannot be published or updated until then."
 msgstr ""
 
-#: blocks/filtered-list/index.js:258
+#: blocks/filtered-list/index.js:261
 msgid "Go to the block"
 msgstr ""
 
-#: blocks/filtered-list/index.js:313
-msgid "Choose what each column of the table does. One column needs the Name role. Filters build their choices from the values in the column."
+#: blocks/filtered-list/index.js:359
+msgid "Show on card"
 msgstr ""
 
-#: blocks/filtered-list/index.js:317
+#. translators: %s: spreadsheet column heading.
+#: blocks/filtered-list/index.js:405
+#, js-format
+msgid "Move %s up"
+msgstr ""
+
+#: blocks/filtered-list/index.js:407
+msgid "Up"
+msgstr ""
+
+#. translators: %s: spreadsheet column heading.
+#: blocks/filtered-list/index.js:411
+#, js-format
+msgid "Move %s down"
+msgstr ""
+
+#: blocks/filtered-list/index.js:413
+msgid "Down"
+msgstr ""
+
+#. translators: %s: spreadsheet column heading.
+#: blocks/filtered-list/index.js:417
+#, js-format
+msgid "Role for %s"
+msgstr ""
+
+#. translators: %s: spreadsheet column heading.
+#: blocks/filtered-list/index.js:429
+#, js-format
+msgid "Also filter by this column (%s)"
+msgstr ""
+
+#: blocks/filtered-list/index.js:432
+msgid "Also filter by this column"
+msgstr ""
+
+#: blocks/filtered-list/index.js:440
+msgid "Choose one Name. Assign Description to each field in the details window. Move fields to change their order within each area."
+msgstr ""
+
+#: blocks/filtered-list/index.js:441
+msgid "The sortable table has no details window. Use cards or a compact list to show descriptions."
+msgstr ""
+
+#: blocks/filtered-list/index.js:443
+msgid "Find columns"
+msgstr ""
+
+#: blocks/filtered-list/index.js:456
+msgid "Select all shown"
+msgstr ""
+
+#: blocks/filtered-list/index.js:459
+msgid "Clear selection"
+msgstr ""
+
+#: blocks/filtered-list/index.js:462
+msgid "Restore sheet order"
+msgstr ""
+
+#. translators: %d: number of selected columns.
+#: blocks/filtered-list/index.js:467
+#, js-format
+msgid "Selected columns (%d)"
+msgstr ""
+
+#: blocks/filtered-list/index.js:479
+msgid "Apply to selected"
+msgstr ""
+
+#: blocks/filtered-list/index.js:482
+msgid "No matching columns."
+msgstr ""
+
+#: blocks/filtered-list/index.js:485
 msgid "Yes/no options group name"
 msgstr ""
 
-#: blocks/filtered-list/index.js:318
+#: blocks/filtered-list/index.js:486
 msgid "The filter heading and card label for the yes/no columns. Leave blank for \"Options\"."
 msgstr ""
 
-#: blocks/filtered-list/index.js:337
+#: blocks/filtered-list/index.js:505
 msgid "Heading and filters"
 msgstr ""
 
-#: blocks/filtered-list/index.js:339
+#: blocks/filtered-list/index.js:507
 msgid "One item is a"
 msgstr ""
 
-#: blocks/filtered-list/index.js:340
+#: blocks/filtered-list/index.js:508
 msgid "What one row of the table is, in lower case: \"program\", \"medication\", \"provider\"."
 msgstr ""
 
-#: blocks/filtered-list/index.js:349
+#: blocks/filtered-list/index.js:517
 msgid "Several items are"
 msgstr ""
 
-#: blocks/filtered-list/index.js:350
+#: blocks/filtered-list/index.js:518
 msgid "The plural: \"programs\", \"medications\", \"providers\". Visitors see it in \"Search programs\" and \"Showing 4 of 37 programs\". With either box empty, the block says \"item\" and \"items\"."
 msgstr ""
 
-#: blocks/filtered-list/index.js:359
+#: blocks/filtered-list/index.js:527
 msgid "Heading"
 msgstr ""
 
-#: blocks/filtered-list/index.js:360
+#: blocks/filtered-list/index.js:528
 msgid "Required. Like every UAMS block, the block starts with this heading. Capitalize it as a composition title in AP style."
 msgstr ""
 
-#: blocks/filtered-list/index.js:373
+#: blocks/filtered-list/index.js:541
 msgid "Add a heading. The page cannot be published or updated without one."
 msgstr ""
 
-#: blocks/filtered-list/index.js:384
+#: blocks/filtered-list/index.js:552
 msgid "Use Heading 2"
 msgstr ""
 
 #. translators: %d: heading level, such as 3.
-#: blocks/filtered-list/index.js:392
+#: blocks/filtered-list/index.js:560
 #, js-format
 msgid "This heading is a Heading %d. UAMS blocks start with a Heading 2, and the setting for other levels has been removed."
 msgstr ""
 
-#: blocks/filtered-list/index.js:396
+#: blocks/filtered-list/index.js:564
 msgid "Hide heading"
 msgstr ""
 
-#: blocks/filtered-list/index.js:397
+#: blocks/filtered-list/index.js:565
 msgid "Screen readers and search engines still get the heading. Hiding it is strongly discouraged: the visible heading is where people scanning the page start reading."
 msgstr ""
 
 #. translators: %d: number of characters used.
-#: blocks/filtered-list/index.js:407
+#: blocks/filtered-list/index.js:575
 #, js-format
 msgid "Optional. Shown under the heading. Up to 518 characters, 317 or fewer recommended (%d used)."
 msgstr ""
 
-#: blocks/filtered-list/index.js:417
+#: blocks/filtered-list/index.js:585
 msgid "Show search and filters"
 msgstr ""
 
-#: blocks/filtered-list/index.js:450
+#: blocks/filtered-list/index.js:618
 msgid "Link to more"
 msgstr ""
 
-#: blocks/filtered-list/index.js:452
+#: blocks/filtered-list/index.js:620
 msgid "Include a link to more"
 msgstr ""
 
-#: blocks/filtered-list/index.js:453
+#: blocks/filtered-list/index.js:621
 msgid "A button under the list, such as a link to a full catalog or a related page."
 msgstr ""
 
-#: blocks/filtered-list/index.js:464
+#: blocks/filtered-list/index.js:632
 msgid "Introduction"
 msgstr ""
 
-#: blocks/filtered-list/index.js:464
+#: blocks/filtered-list/index.js:632
 msgid "Optional. A sentence above the button."
 msgstr ""
 
-#: blocks/filtered-list/index.js:465
+#: blocks/filtered-list/index.js:633
 msgid "Button text"
 msgstr ""
 
-#: blocks/filtered-list/index.js:465
+#: blocks/filtered-list/index.js:633
 msgid "Required. Two to four words that say what to do, such as \"Explore all programs\" or \"See the full formulary\". Avoid \"Click here\" and \"Learn more\"."
 msgstr ""
 
-#: blocks/filtered-list/index.js:466
+#: blocks/filtered-list/index.js:634
 msgid "Button URL"
 msgstr ""
 
-#: blocks/filtered-list/index.js:466
+#: blocks/filtered-list/index.js:634
 msgid "Required."
 msgstr ""
 
-#: blocks/filtered-list/index.js:467
+#: blocks/filtered-list/index.js:635
 msgid "Link description"
 msgstr ""
 
-#: blocks/filtered-list/index.js:467
+#: blocks/filtered-list/index.js:635
 msgid "Describes where the link goes, for screen readers. Make it unique on the page, and do not repeat the button text or a heading."
 msgstr ""
 
-#: blocks/filtered-list/index.js:472
+#: blocks/filtered-list/index.js:640
 msgid "Add the button text and URL, or turn off the link to more. The page cannot be published or updated without them."
 msgstr ""
 
-#: blocks/filtered-list/index.js:498
+#: blocks/filtered-list/index.js:666
 msgid "Source and style"
 msgstr ""
 
-#: blocks/filtered-list/index.js:504
+#: blocks/filtered-list/index.js:672
 msgid "Columns"
 msgstr ""
 
-#: blocks/filtered-list/index.js:511
+#: blocks/filtered-list/index.js:679
 msgid "Width"
 msgstr ""
 
-#: blocks/filtered-list/index.js:513
+#: blocks/filtered-list/index.js:681
 msgid "Content width"
 msgstr ""
 
-#: blocks/filtered-list/index.js:514
+#: blocks/filtered-list/index.js:682
 msgid "The background always runs the full width of the page. The heading, list and button stop at this width, the same widths a Group block offers."
 msgstr ""
 
-#: blocks/filtered-list/index.js:525
+#: blocks/filtered-list/index.js:693
 msgid "Search and filter width"
 msgstr ""
 
-#: blocks/filtered-list/index.js:526
+#: blocks/filtered-list/index.js:694
 msgid "The search box and filters stop at this width, centered. They are never wider than the content width above."
 msgstr ""
 
-#: blocks/filtered-list/index.js:539
+#: blocks/filtered-list/index.js:707
 msgid "Background"
 msgstr ""
 
-#: blocks/filtered-list/index.js:541
+#: blocks/filtered-list/index.js:709
 msgid "Background color"
 msgstr ""
 
-#: blocks/filtered-list/index.js:542
+#: blocks/filtered-list/index.js:710
 msgid "Auto alternates white and gray with the UAMS blocks next to it. The colors come from the UAMS 2020 theme."
 msgstr ""
 
-#: blocks/filtered-list/index.js:557
+#: blocks/filtered-list/index.js:725
 msgid "Backgrounds of UAMS blocks"
 msgstr ""
 
-#: blocks/filtered-list/index.js:572
-#: blocks/filtered-list/index.js:587
+#: blocks/filtered-list/index.js:740
+#: blocks/filtered-list/index.js:755
 msgid "Filtered List"
 msgstr ""
 
-#: blocks/filtered-list/index.js:573
+#: blocks/filtered-list/index.js:741
 msgid "This block reads its list from TablePress. Activate the TablePress plugin to use it."
 msgstr ""
 
-#: blocks/filtered-list/index.js:589
+#: blocks/filtered-list/index.js:757
 msgid "Choose the TablePress table that holds the list, and a display style."
 msgstr ""
 
-#: blocks/filtered-list/index.js:590
+#: blocks/filtered-list/index.js:758
 msgid "No TablePress tables yet. Import a spreadsheet into TablePress first."
 msgstr ""
 
-#: blocks/filtered-list/index.js:597
+#: blocks/filtered-list/index.js:765
 msgid "Import a table in TablePress"
 msgstr ""
 

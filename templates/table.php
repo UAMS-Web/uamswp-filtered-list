@@ -34,6 +34,7 @@ require __DIR__.'/parts/setup.php';
  * @var string $uamswp_fl_id
  * @var string $uamswp_fl_card_tag
  * @var string $uamswp_fl_singular
+ * @var bool $uamswp_fl_label_links
  * @var Closure(string): string $uamswp_fl_icon
  */
 require __DIR__.'/parts/header.php';
@@ -59,7 +60,12 @@ $uamswp_fl_sort_icon = $uamswp_fl_svg('none', 'M8 9l4-4 4 4M16 15l-4 4-4-4').$ua
                 <?php foreach ($view['items'] as $uamswp_fl_item) { ?>
                     <tr role="row" <?php echo Block::item_attributes($uamswp_fl_item, $view['groups']); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- item_attributes() escapes each value.?>>
                         <th scope="row" role="rowheader" data-label="<?php echo esc_attr($uamswp_fl_name_header); ?>">
-                            <?php if ($uamswp_fl_item->url !== '') { ?>
+                            <?php if ($uamswp_fl_label_links) { ?>
+                                <?php echo esc_html($uamswp_fl_item->display_name()); ?>
+                                <?php foreach ($uamswp_fl_item->links as $uamswp_fl_link) { ?>
+                                    <br><a href="<?php echo esc_url($uamswp_fl_link['url']); ?>"><?php echo esc_html($uamswp_fl_link['label']); ?></a>
+                                <?php } ?>
+                            <?php } elseif ($uamswp_fl_item->url !== '') { ?>
                                 <a href="<?php echo esc_url($uamswp_fl_item->url); ?>"><?php echo esc_html($uamswp_fl_item->display_name()); ?></a>
                             <?php } else { ?>
                                 <?php echo esc_html($uamswp_fl_item->display_name()); ?>

@@ -365,6 +365,19 @@
 	color: var(--uamswp-fl-cardinal);
 }
 
+.uamswp-fl__details {
+	overflow-wrap: anywhere;
+}
+
+.uamswp-fl__fields dt {
+	font-weight: 700;
+	margin-top: 1em;
+}
+
+.uamswp-fl__fields dd {
+	margin: 0.25em 0 1em;
+}
+
 .uamswp-fl__description > :first-child {
 	margin-top: 0;
 }
