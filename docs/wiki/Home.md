@@ -1,4 +1,4 @@
-UAMSWP Filtered List adds a **Filtered List** block to the editor. The block reads any TablePress table (degree programs, $4 medications, providers) and shows it as a searchable, filterable list in UAMS branding, in the editor's own words: "Search medications", "Showing 4 of 37 medications". Each card opens a details window with the item's description and a link to its page.
+UAMSWP Filtered List adds a **Filtered List** block to the editor. The block reads any TablePress table (degree programs, $4 medications, providers) and shows it as a searchable, filterable list in UAMS branding, in the editor's own words: "Search medications", "Showing 4 of 37 medications". Editors can keep cards short by placing extra fields and links in the details window that opens from the title.
 
 This wiki holds the long-form documentation. The [README](https://github.com/UAMS-Web/uamswp-filtered-list#readme) keeps the overview, what is in the repository, and the development commands.
 

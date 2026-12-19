@@ -62,7 +62,7 @@ A column that should be a filter has no checkboxes or dropdown on the page.
 
 **Cause:** either the column's role is not a filter (see the entry above), or every item in the table has the same value in that column. Values that differ only in capital letters, such as Online and online, count as the same. A filter with only one choice is left out, since it could not narrow the list.
 
-**Fix:** check the column's role under **Columns**. If the role is **Filter, and show on the card**, the filter appears once the table has two or more different values in that column.
+**Fix:** open **Columns**. For **Show on card** or **Description**, check **Also filter by this column**. To offer the filter without displaying the field, choose **Filter only**. The filter needs at least two distinct choices.
 
 ## The sortable table shows each item as a stacked block
 

@@ -39,7 +39,7 @@ A single `$view` array:
 | --- | --- |
 | `id` | A unique ID for this block on the page, for `id` and `aria-*` attributes. |
 | `items` | A list of `Item` objects, sorted by name. |
-| `columns` | A list of `Column` objects in table order, each with its `key`, `label` and `role`. |
+| `columns` | A list of `Column` objects in display order. Each has a `key`, `label`, and `role`. Its `index` still points to the original table column. |
 | `groups` | The filter groups, in display order. Each has an `id`, a `label`, a `control` (`select` or `checkbox`) and its `choices`. `Block::item_choices()` gives an item's values in a group. |
 | `options_label` | The name of the yes/no options group, Options unless the editor named it. |
 | `noun` | What one item and several items are called, `singular` and `plural`: program and programs, or item and items. Use the plural in any text that counts or names the list. |
