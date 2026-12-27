@@ -468,7 +468,7 @@ it('keeps a less-than sign an editor typed, and still strips tags and comments (
     'a digit alone' => ['<3', '<3'],
     'an escaped tag' => ['&lt;b&gt;bold&lt;/b&gt;', '<b>bold</b>'],
     'a real tag' => ['<strong>Bold</strong> text', 'Bold text'],
-    'a self-closing tag' => ['Line<br/>break<br />here', 'Linebreakhere'],
+    'a self-closing tag' => ['A<br/>B<br />C', 'ABC'],
     'a tag with attributes across lines' => ["<span\nclass=\"x\">Spanned</span>", 'Spanned'],
     'a comment' => ['Kept<!-- dropped -->', 'Kept'],
     'a tag pasted from Word' => ['Kept<o:p></o:p>', 'Kept'],
