@@ -456,3 +456,79 @@ it('reads a numeric cell as text', function (): void {
 
 // Boozman: Fay W. Boozman College of Public Health. The rest: normalized headers.
 // cspell:ignore internalnotes Boozman programpageurl pageurl subcategory programname programlevel oncampus searchkeywords degreelevel subjectarea lengthoftheprogram nosuchcolumn
+
+it('keeps a less-than sign an editor typed, and still strips tags and comments (#64)', function (string $cell, string $expected): void {
+    $result = ItemParser::parse([['Program Name', 'Ages'], [$cell, $cell]], [], ['ages' => 'fact']);
+
+    expect($result['items'][0]->name)->toBe($expected)
+        ->and($result['items'][0]->values)->toBe(['ages' => [$expected]]);
+})->with([
+    'a letter after it' => ['x<y', 'x<y'],
+    'digits and a greater-than sign' => ['Ages <18 and 3 > 2', 'Ages <18 and 3 > 2'],
+    'a digit alone' => ['<3', '<3'],
+    'an escaped tag' => ['&lt;b&gt;bold&lt;/b&gt;', '<b>bold</b>'],
+    'a real tag' => ['<strong>Bold</strong> text', 'Bold text'],
+    'a self-closing tag' => ['A<br/>B<br />C', 'ABC'],
+    'a tag with attributes across lines' => ["<span\nclass=\"x\">Spanned</span>", 'Spanned'],
+    'a comment' => ['Kept<!-- dropped -->', 'Kept'],
+    'a tag pasted from Word' => ['Kept<o:p></o:p>', 'Kept'],
+]);
+
+it('shows a repeated single-role header as a fact, and leaves a repeated header with no fixed role alone (#65)', function (): void {
+    $college = ItemParser::parse([
+        ['Name', 'College', 'College'],
+        ['A', 'Medicine', 'North'],
+        ['B', 'Medicine', 'North'],
+        ['C', 'Public Health', 'South'],
+    ]);
+    $campus = ItemParser::parse([
+        ['Name', 'Campus', 'Campus'],
+        ['A', 'North', 'East'],
+        ['B', 'North', 'East'],
+        ['C', 'South', 'West'],
+    ]);
+
+    expect(array_map(static fn (Column $column): array => [$column->key, $column->role, $column->suggested], $college['columns']))->toBe([
+        ['name', 'name', 'name'], ['college', 'group', 'group'], ['college-2', 'fact', 'group'],
+    ])
+        ->and(array_map(static fn (Column $column): array => [$column->key, $column->role, $column->suggested], $campus['columns']))->toBe([
+            ['name', 'name', 'name'], ['campus', 'filter', 'filter'], ['campus-2', 'filter', 'filter'],
+        ]);
+});
+
+it('judges a repeated header with a fixed role that is not single-role by its values, as before (#65)', function (string $header, string $key, string $role): void {
+    $result = ItemParser::parse([
+        ['Name', $header, $header],
+        ['A', 'x', 'North'],
+        ['B', 'x', 'North'],
+        ['C', 'x', 'South'],
+    ]);
+
+    expect(uamswp_fl_roles($result['columns']))->toBe(['name' => 'name', $key => $role, $key.'-2' => 'filter']);
+})->with([
+    'a fact' => ['Location', 'location', 'fact'],
+    'a filter' => ['Level', 'level', 'filter'],
+    'a subtitle' => ['Credential', 'credential', 'subtitle'],
+]);
+
+it('keeps the text of a header with no ASCII letter or digit as its label, and labels only a blank header by position (#66)', function (): void {
+    $columns = ItemParser::parse([['Name', '日本語', '#', '', '<br>'], ['A', 'x', 'y', 'z', 'w']])['columns'];
+
+    expect(array_map(static fn (Column $column): array => [$column->key, $column->label], $columns))->toBe([
+        ['name', 'Name'], ['column-2', '日本語'], ['column-3', '#'], ['column-4', 'Column 4'], ['column-5', 'Column 5'],
+    ]);
+});
+
+it('takes the href of a link, quoted or not, and never another attribute ending in href (#67)', function (string $cell, string $expected): void {
+    $result = ItemParser::parse([['Name', 'URL'], ['A', $cell]]);
+
+    expect($result['items'][0]->url)->toBe($expected);
+})->with([
+    'unquoted' => ['<a href=https://example.edu/d>Read</a>', 'https://example.edu/d'],
+    'data-href after it' => ["<a href='https://example.edu/e' data-href='javascript:x'>t</a>", 'https://example.edu/e'],
+    'data-href before it' => ["<a data-href='javascript:x' href='/f'>t</a>", '/f'],
+    'split across lines' => ["<a\nclass=\"x\"\nhref=\"/g\"\n>t</a>", '/g'],
+    'double-quoted' => ['<a href="/h" title="tip">t</a>', '/h'],
+    'unsafe' => ['<a href="javascript:alert(1)">t</a>', ''],
+    'unsafe and unquoted' => ['<a href=javascript:alert(1)>t</a>', ''],
+]);

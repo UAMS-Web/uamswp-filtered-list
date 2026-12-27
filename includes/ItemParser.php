@@ -11,7 +11,7 @@
  *
  * TablePress turns bold, color and hyperlinks in an imported spreadsheet into
  * HTML, so headers and values are read with their tags stripped, and a
- * hyperlinked URL cell gives up its href.
+ * hyperlinked URL cell gives up its href. A `<` that starts no tag is text.
  */
 
 declare(strict_types=1);
@@ -281,9 +281,11 @@ final class ItemParser
     /**
      * Every visible column with its key, label and role.
      *
-     * Keys are unique: a repeated header gets "-2", "-3" after the first. A blank
-     * header gets "column-N". Hidden columns count toward both, so hiding one
-     * never moves a saved role to another column.
+     * Keys are unique: a repeated header gets "-2", "-3" after the first. A header
+     * with no letter or digit gets the key "column-N", and a blank one the label
+     * "Column N" as well. Hidden columns count toward both, so hiding one never
+     * moves a saved role to another column. A repeated header that names a role only
+     * one column may hold suggests that role, so the second is shown as a fact.
      *
      * A role only one column may hold goes to the first column an editor gave it,
      * else to the first column whose header or values suggest it. Any other column
@@ -305,8 +307,13 @@ final class ItemParser
             $label = self::plain(self::to_string($text));
             $base = self::normalize_header($label);
 
+            // A header with no ASCII letter or digit gets a positional key, and keeps its text as the label
             if ($base === '') {
                 $base = 'column-'.($index + 1);
+            }
+
+            // Only a blank header is labeled by position
+            if ($label === '') {
                 $label = 'Column '.($index + 1);
             }
 
@@ -319,7 +326,9 @@ final class ItemParser
 
             $chosen = $roles[$key] ?? null;
             $chosen = is_string($chosen) && in_array($chosen, Column::roles(), true) ? $chosen : null;
-            $suggested = self::default_role($key, array_map(static fn (array $row): string => self::plain(self::to_string($row[$index] ?? '')), $body));
+            // A repeated header naming a single role suggests that role again, so the second is shown as a fact; any other is judged as before
+            $lookup = in_array(self::default_role($base, []), Column::single_roles(), true) ? $base : $key;
+            $suggested = self::default_role($lookup, array_map(static fn (array $row): string => self::plain(self::to_string($row[$index] ?? '')), $body));
 
             // An editor's choice claims its role now, before any suggested role can.
             if ($chosen !== null) {
@@ -363,11 +372,19 @@ final class ItemParser
     }
 
     /**
-     * Plain text: tags stripped, entities decoded, whitespace collapsed.
+     * Plain text: tags and comments stripped, entities decoded, whitespace collapsed.
+     *
+     * Only a real tag is stripped (a `<` and a letter or `/`, up to a `>`, including a
+     * namespaced tag such as Word's `<o:p>`), so text an
+     * editor typed such as "Ages <18" survives, which `strip_tags()` would cut off.
+     * The result is text, not markup: every template escapes it where it is printed.
      */
     private static function plain(string $value): string
     {
-        $text = html_entity_decode(strip_tags($value), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        // preg_replace() returns null only on a pattern error, and this pattern is fixed, so the cast is for the type alone.
+        // @pest-mutate-ignore: RemoveStringCast
+        $stripped = (string) preg_replace('/<!--.*?-->|<\/?[a-z][a-z0-9:-]*(?:\s[^<>]*)?\/?>/is', '', $value);
+        $text = html_entity_decode($stripped, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
         // preg_replace() returns null only on a PCRE error: here, invalid UTF-8, which a TablePress table cannot hold.
         // @pest-mutate-ignore: EmptyStringToNotEmpty
@@ -398,8 +415,9 @@ final class ItemParser
      */
     private static function url(string $value): string
     {
-        if (preg_match('/<a\s[^>]*href\s*=\s*(["\'])(.*?)\1/i', $value, $match) === 1) {
-            $value = $match[2];
+        // An href attribute, quoted or not, and never the tail of another attribute such as data-href
+        if (preg_match('/<a\s(?:[^>]*?\s)?href\s*=\s*(?:(["\'])(.*?)\1|([^\s"\'>]+))/is', $value, $match) === 1) {
+            $value = $match[3] ?? $match[2];
         }
 
         $url = self::plain($value);

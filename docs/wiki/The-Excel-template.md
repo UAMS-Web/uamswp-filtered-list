@@ -28,8 +28,8 @@ Tables built from the earlier template keep working: Program Name, Credential, P
 ## How TablePress reads the file
 
 - **Only the sheet that was open when the file was saved is imported.** Save with the List sheet selected.
-- **Formatting becomes HTML.** Bold, italics, underline and font colors turn into tags in the cell. The block strips tags from every field except Description, so keep cells plain. The header row is plain for the same reason.
-- **Typed URLs are fine.** Excel turns a typed address into a link, and TablePress imports it as an `<a>` tag. The block takes the address out of the link.
+- **Formatting becomes HTML.** Bold, italics, underline and font colors turn into tags in the cell. The block strips tags from every field except Description, so keep cells plain. A less-than sign that starts no tag, as in `Ages <18`, stays in the text. The header row is plain for the same reason.
+- **Typed URLs are fine.** Excel turns a typed address into a link, and TablePress imports it as an `<a>` tag. The block takes the address out of the link, whether or not the address is in quotes.
 - **Hidden rows stay hidden.** Hiding a row in TablePress removes that item from the block without deleting it.
 - **Hidden columns stay hidden.** Hiding a column in TablePress keeps it out of the block: visitors cannot see or search it, and it is not listed under **Columns**.
 
