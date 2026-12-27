@@ -381,6 +381,8 @@ final class ItemParser
      */
     private static function plain(string $value): string
     {
+        // preg_replace() returns null only on a pattern error, and this pattern is fixed, so the cast is for the type alone.
+        // @pest-mutate-ignore: RemoveStringCast
         $stripped = (string) preg_replace('/<!--.*?-->|<\/?[a-z][a-z0-9:-]*(?:\s[^<>]*)?\/?>/is', '', $value);
         $text = html_entity_decode($stripped, ENT_QUOTES | ENT_HTML5, 'UTF-8');
 
