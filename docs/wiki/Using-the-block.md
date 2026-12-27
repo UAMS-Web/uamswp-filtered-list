@@ -70,7 +70,7 @@ The roles the block picks:
 
 A cell can hold several values separated by commas or semicolons, such as Online, Hybrid; each one is a separate filter choice. The commas inside a number, such as $12,500, do not separate values. Within one filter group, checking more boxes shows more items; choosing in another group narrows the list. A filter with more than eight choices is a dropdown instead of checkboxes. A filter with only one choice in the table is left out. Choices are listed alphabetically. Spellings that differ only in capital letters, such as Online and online, are one choice, shown in the spelling used most.
 
-Only **Name**, **Group** and **Subgroup** are limited to one column each. Subtitles appear together in parentheses. Search keywords from several columns are combined. For two headers that suggest the same subtitle, description, page link or keywords role, the block still picks one automatically. Assign the role to the other column to use both.
+Only **Name**, **Group** and **Subgroup** are limited to one column each. A second column whose header suggests one of them, such as a second College column, is shown on the card. Subtitles appear together in parentheses. Search keywords from several columns are combined. For two headers that suggest the same subtitle, description, page link or keywords role, the block still picks one automatically. Assign the role to the other column to use both.
 
 Cards and compact lists have a details window. The sortable table omits descriptions. With one page link the name links to the page. With several, labeled links appear under the name. Use **Do not use** or hide a column in TablePress for data that should stay off the page. A detail, filter or search term is still available to visitors.
 

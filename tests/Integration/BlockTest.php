@@ -137,4 +137,30 @@ final class BlockTest extends IntegrationTestCase
             uamswp_fl_tablepress_remove();
         }
     }
+
+    /**
+     * A less-than sign the parser keeps as text, and a tag an editor escaped, are printed escaped in every style (#64).
+     */
+    public function test_text_kept_with_a_less_than_sign_is_escaped_in_all_styles(): void
+    {
+        require_once __DIR__.'/../Unit/Doubles/tablepress-helpers.php';
+
+        uamswp_fl_tablepress_install(['8' => ['data' => [
+            ['Name', 'Ages', 'Note'],
+            ['x<y', 'Ages <18 and 3 > 2', '&lt;script&gt;bad(1)&lt;/script&gt;'],
+        ]]]);
+
+        try {
+            foreach (['cards', 'list', 'table'] as $style) {
+                $html = render_block(['blockName' => Block::NAME, 'attrs' => ['tableId' => '8', 'displayStyle' => $style], 'innerBlocks' => [], 'innerHTML' => '', 'innerContent' => []]);
+                $this->assertStringContainsString('x&lt;y', $html, $style);
+                $this->assertStringContainsString('Ages &lt;18 and 3 &gt; 2', $html, $style);
+                $this->assertStringContainsString('&lt;script&gt;bad(1)&lt;/script&gt;', $html, $style);
+                $this->assertStringNotContainsString('x<y', $html, $style);
+                $this->assertStringNotContainsString('<script>', $html, $style);
+            }
+        } finally {
+            uamswp_fl_tablepress_remove();
+        }
+    }
 }
