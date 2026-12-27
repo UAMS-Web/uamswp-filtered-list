@@ -471,6 +471,7 @@ it('keeps a less-than sign an editor typed, and still strips tags and comments (
     'a self-closing tag' => ['Line<br/>break<br />here', 'Linebreakhere'],
     'a tag with attributes across lines' => ["<span\nclass=\"x\">Spanned</span>", 'Spanned'],
     'a comment' => ['Kept<!-- dropped -->', 'Kept'],
+    'a tag pasted from Word' => ['Kept<o:p></o:p>', 'Kept'],
 ]);
 
 it('shows a repeated single-role header as a fact, and leaves a repeated header with no fixed role alone (#65)', function (): void {
@@ -494,6 +495,21 @@ it('shows a repeated single-role header as a fact, and leaves a repeated header 
             ['name', 'name', 'name'], ['campus', 'filter', 'filter'], ['campus-2', 'filter', 'filter'],
         ]);
 });
+
+it('judges a repeated header with a fixed role that is not single-role by its values, as before (#65)', function (string $header, string $key, string $role): void {
+    $result = ItemParser::parse([
+        ['Name', $header, $header],
+        ['A', 'x', 'North'],
+        ['B', 'x', 'North'],
+        ['C', 'x', 'South'],
+    ]);
+
+    expect(uamswp_fl_roles($result['columns']))->toBe(['name' => 'name', $key => $role, $key.'-2' => 'filter']);
+})->with([
+    'a fact' => ['Location', 'location', 'fact'],
+    'a filter' => ['Level', 'level', 'filter'],
+    'a subtitle' => ['Credential', 'credential', 'subtitle'],
+]);
 
 it('keeps the text of a header with no ASCII letter or digit as its label, and labels only a blank header by position (#66)', function (): void {
     $columns = ItemParser::parse([['Name', '日本語', '#', '', '<br>'], ['A', 'x', 'y', 'z', 'w']])['columns'];
