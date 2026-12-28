@@ -40,7 +40,7 @@ An empty first list means no ruleset reaches `main`; first confirm it returns ru
 gh api repos/{o}/{r}/commits/<sha>/check-runs --jq '.check_runs[].name'
 ```
 
-Each name must come from one job only. **`CI`'s `needs:` tracks the jobs; the ruleset never changes**: update `needs:` in the same change that adds, renames or removes a job (one left out gates nothing). The `code-quality` skill's `check-aggregate-needs.mjs` (its `aggregate-needs` job) checks this; state the `needs:` obligation in the workflow's header comment.
+Each name must come from one job only. **`CI`'s `needs:` tracks the jobs; the ruleset never changes**: update `needs:` in the same change that adds, renames or removes a job (one left out gates nothing). The `code-quality` skill's `check-aggregate-needs.mjs`, which the shared CI chain runs, checks this; state the `needs:` obligation in the workflow's header comment.
 
 **3. Add the checks in a ruleset reaching this repository alone.** If none reaches `main`, create a repository ruleset (repository admin is enough) requiring a pull request and the checks: `gh api -X POST repos/{o}/{r}/rulesets --input ruleset.json` with
 
@@ -63,13 +63,13 @@ Each name must come from one job only. **`CI`'s `needs:` tracks the jobs; the ru
 
 Inside shared organization rulesets, **never add the checks to a shared one** (it blocks merges wherever those jobs are missing): add a ruleset with only `required_status_checks`, a repository one or an organization one whose `conditions.repository_id.repository_ids` is this repository alone. Organization rulesets need `admin:org` (without it, `404` reads like a missing ruleset); the operator runs `gh auth refresh -h github.com -s admin:org`.
 
-**4. Verify from the rules, not the call**: `rules/branches/main` lists `required_status_checks`, a green pull request reads `clean`, and **one with a required check red or missing reads `blocked`**; until that is seen, enforcement is unknown.
+**4. Verify from the rules, not the call**: `rules/branches/main` lists `required_status_checks`, a green pull request reads `clean`, and **one with a required check red or missing reads `blocked`**; until that is seen, enforcement is unknown. Record what was seen on the ticket or pull request that applied the checks: the pull request, its head, the check that was red or missing, and the `blocked` reading, so a later reader can tell enforcement was observed rather than assumed. When a change alters a check, also show that a missing script or a failed inner job still reaches the required result: a local failure alone cannot show that GitHub blocks the merge.
 
 ## The check
 
 Work these in order, not starting at the gate: cheap early steps can void later ones.
 
-1. **State.** `mergeable_state` clean, **not a draft** (the author's switch: read `draft` from the API, and read it back after `gh pr ready`, as `PATCH` ignores it; an announcement elsewhere is not the flip, and a draft is never a merge candidate). **Read the full head SHA, never pad a short one**: `gh api repos/{o}/{r}/pulls/{n} --jq '.head.sha'` must equal `git rev-parse HEAD`, or stop. A `409` guards nothing.
+1. **State.** `mergeable_state` clean, **not a draft** (the author's switch: read `draft` from the API, and read it back after `gh pr ready`, as `PATCH` ignores it; an announcement elsewhere is not the flip, and a draft is never a merge candidate). **Read the full head SHA, never pad a short one**: `gh api repos/{o}/{r}/pulls/{n} --jq '.head.sha'` must equal `git rev-parse HEAD`, or stop. A `409` guards nothing. **On a head Dependabot pushed, a `neutral` `CodeQL` check is expected and is not a red**: default setup does not analyze it, and the default branch does after the merge ([`repository-settings`](../repository-settings/SKILL.md), *CodeQL in a sync target*). Nothing else that is `neutral` or skipped passes.
 
 2. **Base freshness.** `git rev-list --count origin/<branch>..origin/main`: non-zero, sync per [`sync-pr-branch`](../rule-sync-pr-branch/SKILL.md) and re-run; zero, say so.
 
@@ -123,10 +123,10 @@ On a red (a failing chain, or a review finding) the gate **does not flip the pul
 
 Not a draft flip: `draft` is the author's signal and costs GraphQL; the pull request stays ready.
 
-**`handed-back` comes off when the pull request RE-ENTERS the queue (a push to the head) or a person edits its body**, never on an author's "ready", a title edit, a bot edit or a comment; a workflow removes it, never the gate by hand, except while the repository's remote-CI switch is off and the workflow is skipped (see the `PATCH` below).
+**`handed-back` comes off when the pull request RE-ENTERS the queue (a push to the head) or a person edits its body**, never on an author's "ready", a title edit, a bot edit or a comment; a workflow removes it, never the gate by hand unless its run failed (see the `PATCH` below).
 
 - It marks a state: label retroactively, once each finding is confirmed outstanding. Queue depth is `open AND not labelled`.
-- **The workflow removes it with `DELETE /repos/{o}/{r}/issues/{n}/labels/handed-back`** under its own token (gate sessions cannot). It is gated on the repository's remote-CI switch like the rest of CI, so with the switch off a push or a description edit removes nothing; the `PATCH` below clears the label then.
+- **The workflow removes it with `DELETE /repos/{o}/{r}/issues/{n}/labels/handed-back`** under its own token (gate sessions cannot). It is not gated on the repository's remote-CI switch, so it also runs in a private repository.
 - **If a push did not clear it, read the run**: ticket a failed one (billing included). A conflicted push runs no workflow; the resolving push clears it. Otherwise `PATCH`, which **replaces the whole set**, from a fresh read:
 
 ```bash

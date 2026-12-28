@@ -21,7 +21,7 @@ declare(strict_types=1);
  *     src/Support/NodeVisitor.php        sha256 26157ab3378cc9d1673019cd9a916dbdafd601a2d987c6fdd68792784dface2f
  *     src/Support/MutationGenerator.php  sha256 591052dcd1deb47d235a2cebfc4ee5371d95dd52479ae619998cbc3c2ad9a1df
  * The model was read from that source and confirmed on a four-mutant probe (the table in
- * the `adversarial-review` rule). A run first prints the installed version and the
+ * the evidence behind the `adversarial-review` rule). A run first prints the installed version and the
  * NodeVisitor hash beside these, and says so when they differ: a different revision is
  * not covered by this model, and a clean exit then proves less. The check does not fail
  * on a difference, because the parser may be unchanged.
@@ -29,12 +29,23 @@ declare(strict_types=1);
  * Flagged, each with file and line:
  *   bare       The marker ends its line. The tail is empty, so the node and its whole
  *              subtree are skipped for every mutator. A blanket suppression raises the
- *              apparent score and leaves no survivor to explain. A marker followed only
- *              by whitespace is the same shape, and on v5.0.2 it suppresses NOTHING (the
- *              tail is a space, which is not empty and names no mutator), so a
- *              formatter that strips trailing whitespace flips its meaning.
- *   inert      A tail that names no known mutator: prose, or a separator with nothing
- *              after it (`:`, `,`, `: ,`). It suppresses nothing.
+ *              apparent score and leaves no survivor to explain. An empty list is the
+ *              same shape: a tail of nothing but whitespace, `*`, `/`, `:` and `,`, as in
+ *              `:`, `: ,` or the `*` and `/` that close the comment. What it does
+ *              depends on the installed plugin. In a comment above code, stock v5.0.2
+ *              reads it as naming no mutator, so it suppresses nothing. With the
+ *              `uams-web/patches-pest-plugin-mutate` patches a tail without a comma
+ *              suppresses every mutator there, and from v1.6.3 any empty list does on the
+ *              marker's own line. It is flagged whatever is installed
+ *              (UAMS-Web/uams-claude-skills#1391), except after prose where the tail holds a
+ *              comma and no code shares the marker's line: no version suppresses anything
+ *              there, and a sentence wrapped at a comma has that shape.
+ *              A marker without a colon on a line that also holds code is `bare` too, where
+ *              the line map is live and whatever words follow it. The map reads names only
+ *              after `@pest-mutate-ignore:` and otherwise stores every mutator for the nodes
+ *              that start on that line; stock v5.0.2 stores the list of an earlier marker in
+ *              the file instead, when there is one (UAMS-Web/uams-claude-skills#1392).
+ *   inert      A tail of prose that names no known mutator. It suppresses nothing.
  *   prose      A comma list in which some element is not a mutator name. The known names
  *              still apply; the rest is dead text. `: Name because x` is the inert form,
  *              while `: Name, because x` happens to work, so the defect is
@@ -67,7 +78,9 @@ declare(strict_types=1);
  * annotated is the `adversarial-review` rule's, and out of scope here.
  *
  * Only comment tokens are inspected (`token_get_all`), so a heredoc or string that
- * contains the marker is not a finding. Every comment that contains the marker is an
+ * contains the marker is not a finding. That is a gap where the line map is live: the map reads
+ * the raw line, so `$x = '@pest-mutate-ignore';` suppresses every mutator on its line and passes
+ * here unflagged. Every comment that contains the marker is an
  * annotation, wherever the marker sits, because the plugin's pattern matches it anywhere
  * in the comment's text (UAMS-Web/uams-claude-skills#848). A marker is "after prose" when its
  * own line within the comment carries text before it other than the comment opener, `*` and
@@ -77,19 +90,35 @@ declare(strict_types=1);
  * bare one is reported as `bare` and one naming a known mutator beside prose as `prose`, and the finding names the
  * marker's own line and says it follows prose. A sentence that only mentions the marker
  * (`// Put @pest-mutate-ignore above the node`) is counted but never flagged, in any position,
- * when the plugin reads its tail as naming no mutator: it suppresses nothing, and its author
+ * when the plugin reads its tail as naming no mutator, unless code shares its line and the line
+ * map is live (see `bare`): it suppresses nothing, and its author
  * meant no annotation, where a standalone marker with such a tail was meant as one and is
  * flagged `inert`. Flagging these would only make every repository reword harmless prose (21
  * such sentences in uams-statamic at 7bc77e5). The same sentence ending at the marker is a
- * blanket suppression and is flagged `bare`, so mention the marker without its `@`
- * (`pest-mutate-ignore`) where a rewrap could leave it at a line end.
+ * blanket suppression and is flagged `bare`, and so is one whose marker is followed only by the
+ * end of the comment, so mention the marker without its `@` (`pest-mutate-ignore`) where a rewrap
+ * could leave it at a line end.
  *
  *   second     The plugin reads only the FIRST marker in a comment, so a later marker in the
- *              same comment is never applied. Reported unless it too is a mere mention
- *              (after prose, naming no mutator), with the later marker's line.
+ *              same comment is not applied through the comment. Reported unless it too is a
+ *              mere mention (after prose, naming no mutator), with the later marker's line. Not
+ *              covered: such a mention on the last line of a comment that code follows on the
+ *              same line, which a live line map does apply.
+ *
+ *   unowned    Only with --base=<ref>: a marker on a line the diff from <ref> to the working
+ *              tree adds or changes (or in a file git does not track yet) whose line directly
+ *              above is not an owner line, `// owner: @<handle>, review: <YYYY-MM-DD>`. The
+ *              line may also be written in a doc or block comment (`* owner: ...`), the `@`
+ *              and the comma are optional, and the date must be a calendar date. No date is
+ *              compared with today. A marker the diff leaves alone is not judged, so the
+ *              markers a repository already holds stay green. The marker's own line keeps
+ *              nothing but mutator names, so the owner cannot go there.
  *
  * USAGE
- *     php check-mutate-ignore.php [path ...]
+ *     php check-mutate-ignore.php [--base=<ref>] [path ...]
+ *
+ *     --base names a git revision, normally a pull request's base commit, which must resolve
+ *     in the checkout. Without it nothing about owners is read and the results are as before.
  *
  *     A path is a directory searched for `*.php`, or a single file of any extension, so a
  *     project whose annotated code sits at its root (a theme's `functions.php`) can name
@@ -108,7 +137,8 @@ declare(strict_types=1);
  * EXIT
  *     0  no flagged annotation, and the controls below passed
  *     1  at least one flagged annotation
- *     2  cannot run: plugin missing, no mutator names found, a path that is neither a
+ *     2  cannot run: --base given empty or naming a revision that does not resolve, git
+ *        failing, plugin missing, no mutator names found, a path that is neither a
  *        file nor a directory, an unreadable file, or a control that failed
  *
  * The denominator (files scanned, annotations seen, mutator names known) is printed
@@ -125,6 +155,146 @@ declare(strict_types=1);
 const MEASURED_VERSION = 'v5.0.2';
 const MEASURED_NODE_VISITOR_SHA256 = '26157ab3378cc9d1673019cd9a916dbdafd601a2d987c6fdd68792784dface2f';
 const MARKER = '@pest-mutate-ignore';
+
+/**
+ * What a marker with an empty mutator list does, for its finding.
+ */
+const EMPTY_LIST_EFFECT = 'can suppress every mutator, depending on the installed plugin and on where the marker sits; name the mutators';
+
+/**
+ * The owner line a marker added or changed under --base must carry directly above it.
+ */
+const OWNER_LINE = '{^\s*(?://+|#|/\*+|\*)\s*owner:\s*@?[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}\s*,?\s*review:\s*(\d{4})-(\d{2})-(\d{2})\s*(?:\*/)?\s*$}';
+
+/**
+ * Whether a source line is a well-formed owner line. The date is checked against the calendar,
+ * never against today.
+ */
+function isOwnerLine(string $line): bool
+{
+    if (preg_match(OWNER_LINE, rtrim($line, "\r"), $date) !== 1) {
+        return false;
+    }
+
+    return checkdate((int) $date[2], (int) $date[3], (int) $date[1]);
+}
+
+/**
+ * Run git in a directory and return its status, stdout and stderr.
+ *
+ * @param  list<string>  $args
+ * @return array{0: int, 1: string, 2: string}
+ */
+function runGit(string $dir, array $args): array
+{
+    $process = proc_open(array_merge(['git', '-C', $dir, '-c', 'core.quotePath=false'], $args), [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+
+    if (! is_resource($process)) {
+        return [127, '', 'git could not be started'];
+    }
+
+    $out = (string) stream_get_contents($pipes[1]);
+    $err = (string) stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+
+    return [proc_close($process), $out, $err];
+}
+
+/**
+ * The lines the diff from a revision to the working tree adds or changes, per file.
+ *
+ * Keyed by real path. A file git does not track yet maps to `['*' => true]`: every line in it
+ * is new. No declared return type: the scripts in this directory parse on PHP 7.4, which has no
+ * union types.
+ *
+ * @return array<string, array<int|string, true>>|string The lines, or why they could not be read
+ */
+function changedLinesSince(string $root, string $ref)
+{
+    [$status, , $err] = runGit($root, ['rev-parse', '--verify', '--quiet', $ref.'^{commit}']);
+
+    if ($status !== 0) {
+        return "the base revision \"{$ref}\" does not resolve to a commit".($err !== '' ? ' ('.trim($err).')' : '').'; fetch it before running with --base';
+    }
+
+    // Paths in the diff are read from the repository's top level, so a file named outside the project
+    // root is judged too. The prefixes are set here because a user's own diff prefix settings would
+    // otherwise change them.
+    [$status, $top, $err] = runGit($root, ['rev-parse', '--show-toplevel']);
+
+    if ($status !== 0 || trim($top) === '') {
+        return 'git could not find the checkout: '.trim($err);
+    }
+
+    $top = trim($top);
+    [$status, $diff, $err] = runGit($top, ['diff', '--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', '-U0', '-M', $ref, '--']);
+
+    if ($status !== 0) {
+        return 'git diff failed: '.trim($err);
+    }
+
+    $changed = [];
+    $file = null;
+    $inHeader = false;
+
+    foreach (explode("\n", $diff) as $row) {
+        // A header line is one between `diff --git` and the first hunk; inside a hunk an added
+        // line that begins `++ ` reads `+++ ` and is content.
+        if (strncmp($row, 'diff --git ', 11) === 0) {
+            $inHeader = true;
+            $file = null;
+
+            continue;
+        }
+
+        if ($inHeader && strncmp($row, '+++ ', 4) === 0) {
+            // git ends the header with a tab when the path holds a space.
+            $path = rtrim(substr($row, 4), "\t\r");
+
+            if ($path === '/dev/null') {
+                $file = null;
+
+                continue;
+            }
+
+            if ($path[0] === '"') {
+                $path = stripcslashes(substr($path, 1, -1));
+            }
+
+            $path = substr($path, 2);
+            $file = realpath($top.'/'.$path) ?: $top.'/'.$path;
+            $changed[$file] = $changed[$file] ?? [];
+
+            continue;
+        }
+
+        if (strncmp($row, '@@ ', 3) === 0) {
+            $inHeader = false;
+        }
+
+        if ($file !== null && preg_match('/^@@ -\d+(?:,\d+)? \+(\d+)(?:,(\d+))? @@/', $row, $hunk) === 1) {
+            $count = isset($hunk[2]) && $hunk[2] !== '' ? (int) $hunk[2] : 1;
+
+            for ($n = (int) $hunk[1]; $n < (int) $hunk[1] + $count; $n++) {
+                $changed[$file][$n] = true;
+            }
+        }
+    }
+
+    [$status, $untracked, $err] = runGit($top, ['ls-files', '--others', '--exclude-standard', '-z']);
+
+    if ($status !== 0) {
+        return 'git ls-files failed: '.trim($err);
+    }
+
+    foreach (array_filter(explode("\0", $untracked)) as $path) {
+        $file = realpath($top.'/'.$path) ?: $top.'/'.$path;
+        $changed[$file] = ['*' => true];
+    }
+
+    return $changed;
+}
 
 /**
  * Directories a search does not enter below a path it walks: an installed dependency tree
@@ -202,7 +372,12 @@ function classifyAnnotation(string $text, array $known): ?array
     }
 
     if (trim($tail) === '') {
-        return ['kind' => 'bare', 'detail' => 'bare marker with trailing whitespace: suppresses NOTHING on v5.0.2, and everything once the space is stripped'];
+        return ['kind' => 'bare', 'detail' => 'bare marker with trailing whitespace: '.EMPTY_LIST_EFFECT];
+    }
+
+    // The characters the patched plugin trims, and the comma that separates names
+    if (trim($tail, " \t\n\r*/:,") === '') {
+        return ['kind' => 'bare', 'detail' => 'marker with an empty mutator list: '.EMPTY_LIST_EFFECT];
     }
 
     $names = ignoredNames($tail);
@@ -210,9 +385,7 @@ function classifyAnnotation(string $text, array $known): ?array
     $unknown = array_values(array_filter($names, static fn (string $name): bool => ! ($name === '' || isset($known[$name]))));
 
     if ($matched === []) {
-        $shown = $unknown === [] ? 'no name' : 'unmatched: '.implode(' | ', $unknown);
-
-        return ['kind' => 'inert', 'detail' => 'tail names no known mutator, so it suppresses nothing ('.$shown.')'];
+        return ['kind' => 'inert', 'detail' => 'tail names no known mutator, so it suppresses nothing (unmatched: '.implode(' | ', $unknown).')'];
     }
 
     if ($unknown !== []) {
@@ -220,6 +393,33 @@ function classifyAnnotation(string $text, array $known): ?array
     }
 
     return null;
+}
+
+/**
+ * Whether code shares the marker's line, before or after the comment, so that the plugin's
+ * per-line map can apply to it. A line that holds only braces, closers (`)`, `]`, `;`, `,`) or
+ * the opening tag has nothing to mutate on it and does not count, and neither does another
+ * comment on the line, before or after the marker's own.
+ *
+ * @param  int  $start  Offset of the comment in the source
+ * @param  int  $end  Offset just past the comment
+ * @param  int  $marker  Offset of the marker
+ */
+function codeSharesMarkerLine(string $source, int $start, int $end, int $marker): bool
+{
+    $previous = strrpos(substr($source, 0, $marker), "\n");
+    $lineStart = $previous === false ? 0 : $previous + 1;
+    $next = strpos($source, "\n", $marker);
+    $lineEnd = $next === false ? strlen($source) : $next;
+
+    $before = $lineStart < $start ? substr($source, $lineStart, $start - $lineStart) : '';
+    $after = $end < $lineEnd ? substr($source, $end, $lineEnd - $end) : '';
+    // Whole comments, then the end of one opened on an earlier line, or the start of one that runs on.
+    $before = preg_replace(['~/\*.*?\*/~', '~^.*\*/~'], ' ', $before) ?? $before;
+    $after = preg_replace(['~/\*.*?\*/~', '~(?://|\#(?!\[)|/\*).*$~'], ' ', $after) ?? $after;
+    $code = preg_replace('/^\s*<\?php\b/', '', $before.' '.$after) ?? $before.' '.$after;
+
+    return trim($code, " \t\r{})];,") !== '';
 }
 
 /**
@@ -363,7 +563,9 @@ function controlsPass(array $known): bool
         ['// '.MARKER, 'bare'],
         ['// '.MARKER.' ', 'bare'],
         ['// '.MARKER.': '.$name.' because the guard is required', 'inert'],
-        ['// '.MARKER.': ,', 'inert'],
+        ['// '.MARKER.':', 'bare'],
+        ['// '.MARKER.': ,', 'bare'],
+        ['/* '.MARKER.' */', 'bare'],
         ['// '.MARKER.': '.$name.', because the guard is required', 'prose'],
         ['// '.MARKER.': '.$name, null],
         ['// an ordinary comment', null],
@@ -393,7 +595,13 @@ function controlsPass(array $known): bool
         // #848: a marker after prose is read like any other
         ["<?php\n/**\n * Guard kept. ".MARKER."\n */\nfunction f() {}\n", 1],
         ["<?php\n// Guard kept. ".MARKER.': '.$name."\n\$a = 1;\n", 0],
+        // #1391: after prose, an empty list closed by the comment's end
+        ["<?php\n/** Guard kept. ".MARKER." */\nfunction f() {}\n", 1],
         ["<?php\n// Put ".MARKER." above the node.\n\$a = 1;\n", 0],
+        ["<?php\n// Avoid ".MARKER.",\n// which reads badly.\n\$a = 1;\n", 0],
+        // #1392: without a colon, on a line that holds code
+        ["<?php\n\$a = 1; // Put ".MARKER." above the node.\n", 1],
+        ["<?php\n\$a = 1; // ".MARKER.': '.$name."\n", 0],
     ];
 
     foreach ($layouts as [$planted, $expected]) {
@@ -585,10 +793,12 @@ function unattachedReason(array $tokens, int $at): ?string
  * Scan one source string and return its findings and annotation count.
  *
  * @param  array<string, true>  $known
+ * @param  array<int|string, true>|null  $changedLines  Under --base, the lines the diff adds or changes in this file (`'*'` for every line); null without --base
  * @return array{findings: list<array{0: string, 1: string, 2: string}>, annotations: int}
  */
-function scanSource(string $source, string $label, array $known, bool $lineMapLive): array
+function scanSource(string $source, string $label, array $known, bool $lineMapLive, ?array $changedLines = null): array
 {
+    $sourceLines = $changedLines === null ? [] : explode("\n", $source);
     $findings = [];
     $annotations = 0;
     $tokens = token_get_all($source);
@@ -654,11 +864,36 @@ function scanSource(string $source, string $label, array $known, bool $lineMapLi
         }
 
         $found = classifyAnnotation($text, $known);
+        $tail = explode("\n", substr($text, $at + strlen(MARKER)), 2)[0];
+        $codeOnLine = codeSharesMarkerLine($source, $start, $offset, $start + $at);
+
+        // The line map reads names only after the marker's colon. Without one it stores every
+        // mutator for the nodes that start on the line, whatever words follow (#1392).
+        if ($lineMapLive && $codeOnLine && ($found['kind'] ?? null) !== 'bare' && ! str_contains($ownLine, MARKER.':')) {
+            $found = ['kind' => 'bare', 'detail' => 'marker without a colon on a line that holds code: the plugin reads names on that line only after `'.MARKER.':`, so it can suppress every mutator there'];
+        }
 
         // A sentence that mentions the marker and suppresses nothing is counted, not flagged,
-        // wherever it sits.
-        if ($proseLed && ($found['kind'] ?? null) === 'inert') {
+        // wherever it sits. A sentence wrapped at a comma after the marker is one too: the comma
+        // keeps the tail from reading as empty, and only code on the marker's line could be
+        // reached by the per-line map (UAMS-Web/uams-claude-skills#1391).
+        $kind = $found['kind'] ?? null;
+
+        if ($proseLed && ($kind === 'inert' || ($kind === 'bare' && str_contains($tail, ',') && ! $codeOnLine))) {
             continue;
+        }
+
+        // Under --base, a marker on a line the change adds or edits names its owner and review
+        // date on the line directly above it.
+        $markerLine = $line + $markerOffset;
+
+        if ($changedLines !== null && (isset($changedLines['*']) || isset($changedLines[$markerLine]))
+            && ! isOwnerLine($sourceLines[$markerLine - 2] ?? '')) {
+            $findings[] = [
+                $label.':'.$markerLine,
+                'unowned: a marker this change adds or edits needs the line directly above it to read `// owner: @<handle>, review: <YYYY-MM-DD>`',
+                trim($sourceLines[$markerLine - 1] ?? $first),
+            ];
         }
 
         // Standalone means the comment begins its line: nothing but whitespace before it.
@@ -734,7 +969,24 @@ function checkMutateIgnore(array $argv): int
         return 2;
     }
 
-    $roots = array_slice($argv, 1);
+    $roots = [];
+    $baseRef = null;
+
+    foreach (array_slice($argv, 1) as $argument) {
+        if (strncmp((string) $argument, '--base=', 7) === 0) {
+            $baseRef = substr((string) $argument, 7);
+
+            if ($baseRef === '') {
+                fwrite(STDERR, "check-mutate-ignore: --base needs a revision, written --base=<ref>\n");
+
+                return 2;
+            }
+
+            continue;
+        }
+
+        $roots[] = (string) $argument;
+    }
 
     if ($roots === []) {
         foreach (['app', 'src', 'tests'] as $default) {
@@ -762,6 +1014,20 @@ function checkMutateIgnore(array $argv): int
         echo "check-mutate-ignore: NOTE the installed plugin differs from the measured revision; a clean result is weaker evidence\n";
     }
 
+    $changed = null;
+
+    if ($baseRef !== null) {
+        $changed = changedLinesSince($root, $baseRef);
+
+        if (is_string($changed)) {
+            fwrite(STDERR, "check-mutate-ignore: {$changed}\n");
+
+            return 2;
+        }
+
+        echo "check-mutate-ignore: judging owners on markers changed since {$baseRef}\n";
+    }
+
     $findings = [];
     $files = 0;
     $annotations = 0;
@@ -784,7 +1050,13 @@ function checkMutateIgnore(array $argv): int
         }
 
         $files++;
-        $result = scanSource($source, $path, $known, $lineMapLive);
+        $lines = null;
+
+        if ($changed !== null) {
+            $lines = $changed[realpath($path) ?: $path] ?? [];
+        }
+
+        $result = scanSource($source, $path, $known, $lineMapLive, $lines);
         $annotations += $result['annotations'];
         array_push($findings, ...$result['findings']);
     }
