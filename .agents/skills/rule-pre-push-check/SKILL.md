@@ -11,7 +11,7 @@ disable-model-invocation: true
 <!-- cspell:ignore fieldtypes -->
 # Rule — run the fast local checks before every push
 
-**Before every push to a pull-request branch, run the checks below that the repository carries, and push only when all of them pass.** They take seconds, none of them needs Pest, and each one reports exactly what a remote job would report minutes later. This is the author-side counterpart of [`pre-merge-check`](../rule-pre-merge-check/SKILL.md): that rule re-verifies at the merge, and this one keeps a branch from reaching the remote with a failure its author could have seen first.
+**Before every push to a pull-request branch, run the checks below that the repository carries, and push only when all of them pass.** Most take seconds, none of them runs the test suite as such, and each one reports exactly what a remote job would report minutes later. This is the author-side counterpart of [`pre-merge-check`](../rule-pre-merge-check/SKILL.md): that rule re-verifies at the merge, and this one keeps a branch from reaching the remote with a failure its author could have seen first.
 
 ## Why this is a standing order
 
@@ -25,7 +25,7 @@ On 2026-11-19 the failed checks on eight open `UAMS-Web/uams-statamic` pull requ
 
 ## The checks
 
-Run each one the repository carries, with the repository's own command (its `composer` or `npm` script, or `vendor/bin/<tool>` where it has none). A check the repository does not carry is skipped, and so is `check-mutate-ignore-breadth` on a branch that touches no marker; those are the only reasons a check is skipped.
+Run each one the repository carries, with the repository's own command (its `composer` or `npm` script, or `vendor/bin/<tool>` where it has none). A check the repository does not carry is skipped, and so is `check-mutate-ignore-breadth` on a branch that touches no marker, or on a tree that has not changed since a baseline write (both below); those are the only reasons a check is skipped.
 
 | Check | Run it | What it catches before the remote does |
 | --- | --- | --- |
@@ -35,6 +35,8 @@ Run each one the repository carries, with the repository's own command (its `com
 | cspell | over the changed files, with the repository's own configuration and word lists | an unknown word, in prose or in a workflow file |
 | `check-mutate-ignore-breadth`, only when the branch touches a marker (below) | `php .claude/skills/pest-testing/scripts/check-mutate-ignore-breadth.php` | a `@pest-mutate-ignore` marker that removes no mutant, or more than one |
 | `check-parallel-safe-tests` | `php scripts/check-parallel-safe-tests.php`, where the repository has that script | a test that is not safe to run in parallel |
+
+**Two of these checks have a job in the shared CI chain, off unless a caller turns it on.** The `spell` input runs cspell over a pull request's changed files, and the `parallel-safety` input runs the repository's `check-parallel-safe-tests` script (UAMS-Web/uams-ci-workflows#222). A repository that sets them has the remote run for those two; the list above is unchanged for a repository that does not.
 
 **Deciding whether `check-mutate-ignore-breadth` runs.** The check re-mutates every marker in the repository, and it has no mode scoped to a diff, so a branch that holds no marker pays for the whole repository (over 15 minutes, about 850 s of CPU, on a Windows build machine under load, UAMS-Web/uams-claude-skills#1022). Run it when the branch's own change adds, removes or changes a `@pest-mutate-ignore` line, or touches a file that contains one. The branch's own change is the diff from the merge base with the default branch (read from `origin/HEAD`, whatever its name) to the working tree, so a change the default branch made after the branch point does not count as the branch's, and uncommitted and staged changes do. Otherwise skip it and say why; the remote CI run of the full check is unchanged and is the gate for those branches. This command decides it (new files need `git add` first, so the diff sees them):
 
